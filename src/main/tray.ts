@@ -25,7 +25,7 @@ export function createTray(mainWindow: BrowserWindow): Tray {
   }
 
   tray = new Tray(icon);
-  tray.setToolTip('Milestones Text Expander');
+  tray.setToolTip('Text Expander');
 
   const contextMenu = Menu.buildFromTemplate([
     {
