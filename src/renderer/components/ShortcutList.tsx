@@ -1,4 +1,4 @@
-import { Shortcut, Category, AppSettings } from '../../shared/types';
+import { Shortcut, Category, AppSettings, getEffectiveTrigger } from '../../shared/types';
 
 interface Props {
   shortcuts: Shortcut[];
@@ -27,17 +27,18 @@ export default function ShortcutList({ shortcuts, categories, settings, onEdit, 
   return (
     <div className="shortcut-grid">
       {shortcuts.map((shortcut) => {
-        const displayTrigger = shortcut.requiresPrefix && settings
-          ? `${settings.prefix}${shortcut.trigger}`
+        const displayTrigger = settings
+          ? getEffectiveTrigger(shortcut, settings)
           : shortcut.trigger;
+        const categoryName = getCategoryName(shortcut.categoryId);
 
         return (
           <div key={shortcut.id} className="shortcut-card">
             <div className="trigger">{displayTrigger}</div>
             <div className="expansion">{shortcut.expansion}</div>
             <div className="meta">
-              {getCategoryName(shortcut.categoryId) && (
-                <span className="badge">{getCategoryName(shortcut.categoryId)}</span>
+              {categoryName && (
+                <span className="badge">{categoryName}</span>
               )}
               {shortcut.requiresPrefix && <span className="badge">Prefix</span>}
               {!shortcut.caseSensitive && <span className="badge">Case-insensitive</span>}

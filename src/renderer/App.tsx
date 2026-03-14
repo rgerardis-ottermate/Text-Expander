@@ -31,9 +31,10 @@ export default function App() {
 
   // Listen for form field requests from the main process
   useEffect(() => {
-    window.electronAPI.onFormFieldRequest((data) => {
+    const cleanup = window.electronAPI.onFormFieldRequest((data) => {
       setFormFieldRequest(data);
     });
+    return cleanup;
   }, []);
 
   const filteredShortcuts = shortcuts.filter((s) => {

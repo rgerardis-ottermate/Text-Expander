@@ -7,7 +7,7 @@ export default function HistoryView() {
 
   const loadHistory = async () => {
     const data = await window.electronAPI.getHistory();
-    setHistory(data.reverse());
+    setHistory([...data].reverse());
     setLoading(false);
   };
 

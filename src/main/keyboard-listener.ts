@@ -101,6 +101,14 @@ function keycodeToChar(keycode: number, shiftKey: boolean): string | null {
   return base;
 }
 
+function appendToBuffer(char: string | null): void {
+  if (!char) return;
+  keyBuffer += char;
+  if (keyBuffer.length > MAX_BUFFER_LENGTH) {
+    keyBuffer = keyBuffer.slice(-MAX_BUFFER_LENGTH);
+  }
+}
+
 function isDelimiterKeycode(keycode: number, shiftKey: boolean): boolean {
   // Shifted versions of keys that produce delimiters
   if (shiftKey) {
@@ -203,21 +211,12 @@ function handleKeyDown(event: UiohookKeyboardEvent): void {
     const char = keycodeToChar(keycode, event.shiftKey);
     if (char === ' ' || keycode === UiohookKey.Enter) {
       keyBuffer = '';
-    } else if (char) {
-      keyBuffer += char;
-      if (keyBuffer.length > MAX_BUFFER_LENGTH) {
-        keyBuffer = keyBuffer.slice(-MAX_BUFFER_LENGTH);
-      }
+    } else {
+      appendToBuffer(keycodeToChar(keycode, event.shiftKey));
     }
   } else {
     // Regular character — add to buffer
-    const char = keycodeToChar(keycode, event.shiftKey);
-    if (char) {
-      keyBuffer += char;
-      if (keyBuffer.length > MAX_BUFFER_LENGTH) {
-        keyBuffer = keyBuffer.slice(-MAX_BUFFER_LENGTH);
-      }
-    }
+    appendToBuffer(keycodeToChar(keycode, event.shiftKey));
   }
 }
 

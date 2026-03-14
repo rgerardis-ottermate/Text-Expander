@@ -1,12 +1,14 @@
 import dayjs from 'dayjs';
 import { clipboard } from 'electron';
-import { Shortcut, AppSettings, FormField } from '../shared/types';
+import { Shortcut, AppSettings, FormField, getEffectiveTrigger } from '../shared/types';
 
 export interface ExpansionResult {
   expandedText: string;
   hasFormFields: boolean;
   formFields?: FormField[];
 }
+
+export { getEffectiveTrigger };
 
 export function resolveExpansion(
   expansion: string,
@@ -20,11 +22,19 @@ export function resolveExpansion(
 
   let result = expansion;
 
-  // Resolve built-in placeholders
-  result = result.replace(/\{\{date\}\}/gi, dayjs().format(settings.dateFormat));
-  result = result.replace(/\{\{time\}\}/gi, dayjs().format('HH:mm:ss'));
-  result = result.replace(/\{\{datetime\}\}/gi, dayjs().format(`${settings.dateFormat} HH:mm:ss`));
-  result = result.replace(/\{\{clipboard\}\}/gi, clipboard.readText());
+  // Resolve built-in placeholders (only when present)
+  if (/\{\{date\}\}/i.test(result)) {
+    result = result.replace(/\{\{date\}\}/gi, dayjs().format(settings.dateFormat));
+  }
+  if (/\{\{time\}\}/i.test(result)) {
+    result = result.replace(/\{\{time\}\}/gi, dayjs().format('HH:mm:ss'));
+  }
+  if (/\{\{datetime\}\}/i.test(result)) {
+    result = result.replace(/\{\{datetime\}\}/gi, dayjs().format(`${settings.dateFormat} HH:mm:ss`));
+  }
+  if (/\{\{clipboard\}\}/i.test(result)) {
+    result = result.replace(/\{\{clipboard\}\}/gi, clipboard.readText());
+  }
 
   // Resolve nested shortcuts
   for (const shortcut of shortcuts) {
@@ -57,17 +67,12 @@ export function findMatchingShortcut(
   settings: AppSettings
 ): { shortcut: Shortcut; matchedTrigger: string } | null {
   // Check shortcuts from longest trigger to shortest to avoid partial matches
-  const sorted = [...shortcuts].sort((a, b) => {
-    const aTrigger = a.requiresPrefix ? settings.prefix + a.trigger : a.trigger;
-    const bTrigger = b.requiresPrefix ? settings.prefix + b.trigger : b.trigger;
-    return bTrigger.length - aTrigger.length;
-  });
+  const sorted = [...shortcuts].sort((a, b) =>
+    getEffectiveTrigger(b, settings).length - getEffectiveTrigger(a, settings).length
+  );
 
   for (const shortcut of sorted) {
-    const trigger = shortcut.requiresPrefix
-      ? settings.prefix + shortcut.trigger
-      : shortcut.trigger;
-
+    const trigger = getEffectiveTrigger(shortcut, settings);
     const bufferEnd = buffer.slice(-trigger.length);
     const matches = shortcut.caseSensitive
       ? bufferEnd === trigger
