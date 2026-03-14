@@ -1,12 +1,28 @@
-import { Tray, Menu, nativeImage, BrowserWindow } from 'electron';
+import { Tray, Menu, nativeImage, BrowserWindow, app } from 'electron';
 import path from 'path';
+import { setEnabled } from './keyboard-listener';
 
 let tray: Tray | null = null;
 
+function getTrayIconPath(): string {
+  // In production, resources are in the app's resource directory
+  // In development, they're relative to the project root
+  if (app.isPackaged) {
+    return path.join(process.resourcesPath, 'tray-icon.png');
+  }
+  return path.join(__dirname, '../../resources/tray-icon.png');
+}
+
 export function createTray(mainWindow: BrowserWindow): Tray {
-  // Create a simple 16x16 tray icon using nativeImage
-  // In production, replace with a proper icon file
-  const icon = nativeImage.createEmpty();
+  let icon: Electron.NativeImage;
+  try {
+    icon = nativeImage.createFromPath(getTrayIconPath());
+    // Resize for tray (16x16 on most platforms)
+    icon = icon.resize({ width: 16, height: 16 });
+  } catch {
+    // Fallback to empty icon if file not found
+    icon = nativeImage.createEmpty();
+  }
 
   tray = new Tray(icon);
   tray.setToolTip('Milestones Text Expander');
@@ -24,6 +40,7 @@ export function createTray(mainWindow: BrowserWindow): Tray {
       type: 'checkbox',
       checked: true,
       click: (menuItem) => {
+        setEnabled(menuItem.checked);
         mainWindow.webContents.send('expansion:toggle', menuItem.checked);
       },
     },
@@ -31,11 +48,7 @@ export function createTray(mainWindow: BrowserWindow): Tray {
     {
       label: 'Quit',
       click: () => {
-        mainWindow.destroy();
-        if (tray) {
-          tray.destroy();
-          tray = null;
-        }
+        app.quit();
       },
     },
   ]);

@@ -12,10 +12,20 @@ import { rendererConfig } from './webpack.renderer.config';
 const config: ForgeConfig = {
   packagerConfig: {
     asar: true,
+    name: 'Milestones Text Expander',
+    executableName: 'milestones-text-expander',
+    icon: './resources/icon',
+    extraResource: ['./resources/tray-icon.png'],
   },
   rebuildConfig: {},
   makers: [
-    new MakerSquirrel({}),
+    new MakerSquirrel({
+      name: 'MilestonesTextExpander',
+      setupExe: 'MilestonesTextExpanderSetup.exe',
+      setupIcon: './resources/icon.ico',
+      iconUrl: 'https://raw.githubusercontent.com/rgerardis-ottermate/milestones-text-expander/main/resources/icon.ico',
+      description: 'A system-wide text expander for Windows',
+    }),
     new MakerZIP({}, ['win32']),
   ],
   plugins: [
