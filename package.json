@@ -47,8 +47,12 @@
     "typescript": "~5.4",
     "typescript-eslint": "^8.57.0"
   },
+  "overrides": {
+    "webpack-dev-server": ">=5.2.1",
+    "yauzl": ">=3.2.1",
+    "@tootallnate/once": ">=3.0.1"
+  },
   "dependencies": {
-    "@nut-tree-fork/nut-js": "^4.2.6",
     "dayjs": "^1.11.20",
     "electron-squirrel-startup": "^1.0.1",
     "electron-store": "^8.2.0",
