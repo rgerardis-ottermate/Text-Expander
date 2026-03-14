@@ -45,7 +45,7 @@ export default function ShortcutEditor({ shortcut, categories, settings, onSave,
         categoryId,
         requiresPrefix,
         caseSensitive,
-        formFields: validFormFields.length > 0 ? validFormFields : undefined,
+        formFields: validFormFields.length > 0 ? validFormFields : [],
       });
     } finally {
       setSaving(false);
