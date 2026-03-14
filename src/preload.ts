@@ -29,10 +29,14 @@ const api = {
 
   // Events from main process
   onExpansionToggle: (callback: (enabled: boolean) => void) => {
-    ipcRenderer.on('expansion:toggle', (_event, enabled) => callback(enabled));
+    const handler = (_event: Electron.IpcRendererEvent, enabled: boolean) => callback(enabled);
+    ipcRenderer.on('expansion:toggle', handler);
+    return () => { ipcRenderer.removeListener('expansion:toggle', handler); };
   },
   onFormFieldRequest: (callback: (data: { shortcut: Shortcut; matchedTrigger: string }) => void) => {
-    ipcRenderer.on('formField:request', (_event, data) => callback(data));
+    const handler = (_event: Electron.IpcRendererEvent, data: { shortcut: Shortcut; matchedTrigger: string }) => callback(data);
+    ipcRenderer.on('formField:request', handler);
+    return () => { ipcRenderer.removeListener('formField:request', handler); };
   },
 
   // Events to main process

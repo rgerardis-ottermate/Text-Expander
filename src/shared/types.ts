@@ -51,6 +51,10 @@ export const DEFAULT_SETTINGS: AppSettings = {
   expansionDelay: 0,
 };
 
+export function getEffectiveTrigger(shortcut: Shortcut, settings: AppSettings): string {
+  return shortcut.requiresPrefix ? settings.prefix + shortcut.trigger : shortcut.trigger;
+}
+
 export type IpcChannel =
   | 'shortcuts:getAll'
   | 'shortcuts:create'

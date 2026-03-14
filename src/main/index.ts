@@ -8,10 +8,9 @@ import {
   setEnabled,
   undoLastExpansion,
 } from './keyboard-listener';
-import { getSettings } from './store';
+import { getSettings, getAllShortcuts } from './store';
 import { resolveExpansion } from './expansion-engine';
 import { replaceText } from './text-replacer';
-import { getAllShortcuts } from './store';
 
 declare const MAIN_WINDOW_WEBPACK_ENTRY: string;
 declare const MAIN_WINDOW_PRELOAD_WEBPACK_ENTRY: string;

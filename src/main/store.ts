@@ -24,11 +24,12 @@ export function getAllShortcuts(): Shortcut[] {
 }
 
 export function createShortcut(data: Omit<Shortcut, 'id' | 'createdAt' | 'updatedAt'>): Shortcut {
+  const now = new Date().toISOString();
   const shortcut: Shortcut = {
     ...data,
     id: uuidv4(),
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
+    createdAt: now,
+    updatedAt: now,
   };
   const shortcuts = getAllShortcuts();
   shortcuts.push(shortcut);
