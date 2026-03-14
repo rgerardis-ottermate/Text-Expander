@@ -33,7 +33,14 @@ export function resolveExpansion(
     result = result.replace(/\{\{datetime\}\}/gi, dayjs().format(`${settings.dateFormat} HH:mm:ss`));
   }
   if (/\{\{clipboard\}\}/i.test(result)) {
-    result = result.replace(/\{\{clipboard\}\}/gi, clipboard.readText());
+    let clipboardText = clipboard.readText();
+    // Limit clipboard content length and strip control characters (except newline/tab)
+    const MAX_CLIPBOARD_LENGTH = 10000;
+    if (clipboardText.length > MAX_CLIPBOARD_LENGTH) {
+      clipboardText = clipboardText.slice(0, MAX_CLIPBOARD_LENGTH);
+    }
+    clipboardText = clipboardText.replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g, '');
+    result = result.replace(/\{\{clipboard\}\}/gi, clipboardText);
   }
 
   // Resolve nested shortcuts
