@@ -1,14 +1,20 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import CategorySidebar from './components/CategorySidebar';
 import ShortcutList from './components/ShortcutList';
 import ShortcutEditor from './components/ShortcutEditor';
 import SettingsPanel from './components/SettingsPanel';
 import HistoryView from './components/HistoryView';
 import ImportExportModal from './components/ImportExportModal';
+import FormFieldDialog from './components/FormFieldDialog';
 import { useShortcuts, useCategories, useSettings } from './hooks/useStore';
-import { Shortcut } from '../shared/types';
+import { Shortcut, FormField } from '../shared/types';
 
 type View = 'shortcuts' | 'settings' | 'history';
+
+interface FormFieldRequest {
+  shortcut: Shortcut;
+  matchedTrigger: string;
+}
 
 export default function App() {
   const { shortcuts, create, update, remove, refresh: refreshShortcuts } = useShortcuts();
@@ -21,6 +27,14 @@ export default function App() {
   const [showEditor, setShowEditor] = useState(false);
   const [showImportExport, setShowImportExport] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [formFieldRequest, setFormFieldRequest] = useState<FormFieldRequest | null>(null);
+
+  // Listen for form field requests from the main process
+  useEffect(() => {
+    window.electronAPI.onFormFieldRequest((data) => {
+      setFormFieldRequest(data);
+    });
+  }, []);
 
   const filteredShortcuts = shortcuts.filter((s) => {
     const matchesCategory = selectedCategoryId === null || s.categoryId === selectedCategoryId;
@@ -53,6 +67,17 @@ export default function App() {
 
   const handleDeleteShortcut = async (id: string) => {
     await remove(id);
+  };
+
+  const handleFormFieldSubmit = (values: Record<string, string>) => {
+    if (formFieldRequest) {
+      window.electronAPI.sendFormFieldResponse({
+        shortcutId: formFieldRequest.shortcut.id,
+        values,
+        matchedTrigger: formFieldRequest.matchedTrigger,
+      });
+    }
+    setFormFieldRequest(null);
   };
 
   return (
@@ -126,6 +151,14 @@ export default function App() {
         <ImportExportModal
           onClose={() => setShowImportExport(false)}
           onImportComplete={refreshShortcuts}
+        />
+      )}
+
+      {formFieldRequest && formFieldRequest.shortcut.formFields && (
+        <FormFieldDialog
+          fields={formFieldRequest.shortcut.formFields}
+          onSubmit={handleFormFieldSubmit}
+          onCancel={() => setFormFieldRequest(null)}
         />
       )}
     </div>

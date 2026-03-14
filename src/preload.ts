@@ -31,8 +31,16 @@ const api = {
   onExpansionToggle: (callback: (enabled: boolean) => void) => {
     ipcRenderer.on('expansion:toggle', (_event, enabled) => callback(enabled));
   },
-  onFormFieldRequest: (callback: (data: { shortcut: Shortcut; matchedTrigger: string; delimiterKey: string }) => void) => {
+  onFormFieldRequest: (callback: (data: { shortcut: Shortcut; matchedTrigger: string }) => void) => {
     ipcRenderer.on('formField:request', (_event, data) => callback(data));
+  },
+
+  // Events to main process
+  sendFormFieldResponse: (data: { shortcutId: string; values: Record<string, string>; matchedTrigger: string }) => {
+    ipcRenderer.send('formField:response', data);
+  },
+  notifySettingsChanged: () => {
+    ipcRenderer.send('settings:changed');
   },
 };
 

@@ -22,6 +22,7 @@ export default function SettingsPanel({ settings, onUpdate }: Props) {
       undoHotkey,
       launchOnStartup,
     });
+    window.electronAPI.notifySettingsChanged();
     setSaved(true);
     setTimeout(() => setSaved(false), 2000);
   };
