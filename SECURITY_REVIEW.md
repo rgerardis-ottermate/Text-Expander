@@ -173,14 +173,14 @@ The key buffer holds the last 100 typed characters in plaintext memory. While th
 
 ### LOW-3: Unused Dependency
 
-**File:** `package.json:48`
+**File:** `package.json`
 **Severity:** LOW
 
-`@nut-tree-fork/nut-js` is listed as a dependency but does not appear to be imported in any source file. Unused native dependencies increase attack surface and binary size.
+`@nut-tree-fork/nut-js` was listed as a dependency but was never imported in any source file. It pulled in the entire `jimp` image processing library and `file-type`, which had known vulnerabilities (infinite loop in ASF parser).
 
 **Recommendation:** Remove if not used.
 
-**Status:** NOT FIXED (requires confirmation it's truly unused)
+**Status:** FIXED (confirmed unused via codebase grep; removed from dependencies)
 
 ---
 
@@ -209,6 +209,21 @@ The application correctly configures Electron Fuses:
 - `OnlyLoadAppFromAsar`: enabled
 
 This is a strong security posture for the packaged application.
+
+---
+
+### INFO-3: Remaining Build-Time Dependency Vulnerabilities (Accepted Risk)
+
+**Severity:** INFO
+
+After removing the unused `@nut-tree-fork/nut-js` dependency and adding npm overrides for `webpack-dev-server`, `yauzl`, and `@tootallnate/once`, 28 vulnerabilities remain — all in build-time tooling:
+
+- **`tar` <=7.5.10** (24 high) — 6 CVEs including path traversal and symlink poisoning. Pulled in by `@electron/rebuild` → `@electron-forge/*`. Cannot be overridden to 7.5.11+ because tar changed its ESM exports, breaking `@electron/rebuild`. Waiting for upstream fix.
+- **`tmp` <=0.2.3** (4 low) — symlink directory write. Pulled in by `@inquirer/prompts` → `@electron-forge/cli`. No fix available upstream.
+
+**Risk Assessment:** These packages are only used during development builds (not shipped in the application). The `tar` vulnerabilities require extracting malicious tar archives during the build process, which is a very limited attack vector. None of these vulnerable packages are included in the production Electron application.
+
+**Status:** Accepted risk — monitoring upstream for fixes
 
 ---
 
