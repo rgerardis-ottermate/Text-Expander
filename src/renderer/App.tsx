@@ -1,0 +1,133 @@
+import { useState } from 'react';
+import CategorySidebar from './components/CategorySidebar';
+import ShortcutList from './components/ShortcutList';
+import ShortcutEditor from './components/ShortcutEditor';
+import SettingsPanel from './components/SettingsPanel';
+import HistoryView from './components/HistoryView';
+import ImportExportModal from './components/ImportExportModal';
+import { useShortcuts, useCategories, useSettings } from './hooks/useStore';
+import { Shortcut } from '../shared/types';
+
+type View = 'shortcuts' | 'settings' | 'history';
+
+export default function App() {
+  const { shortcuts, create, update, remove, refresh: refreshShortcuts } = useShortcuts();
+  const { categories, create: createCategory, update: updateCategory, remove: removeCategory } = useCategories();
+  const { settings, update: updateSettings } = useSettings();
+
+  const [view, setView] = useState<View>('shortcuts');
+  const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
+  const [editingShortcut, setEditingShortcut] = useState<Shortcut | null>(null);
+  const [showEditor, setShowEditor] = useState(false);
+  const [showImportExport, setShowImportExport] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+
+  const filteredShortcuts = shortcuts.filter((s) => {
+    const matchesCategory = selectedCategoryId === null || s.categoryId === selectedCategoryId;
+    const matchesSearch =
+      searchQuery === '' ||
+      s.trigger.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      s.expansion.toLowerCase().includes(searchQuery.toLowerCase());
+    return matchesCategory && matchesSearch;
+  });
+
+  const handleCreateShortcut = () => {
+    setEditingShortcut(null);
+    setShowEditor(true);
+  };
+
+  const handleEditShortcut = (shortcut: Shortcut) => {
+    setEditingShortcut(shortcut);
+    setShowEditor(true);
+  };
+
+  const handleSaveShortcut = async (data: Omit<Shortcut, 'id' | 'createdAt' | 'updatedAt'>) => {
+    if (editingShortcut) {
+      await update(editingShortcut.id, data);
+    } else {
+      await create(data);
+    }
+    setShowEditor(false);
+    setEditingShortcut(null);
+  };
+
+  const handleDeleteShortcut = async (id: string) => {
+    await remove(id);
+  };
+
+  return (
+    <div className="app-layout">
+      <CategorySidebar
+        categories={categories}
+        selectedCategoryId={selectedCategoryId}
+        currentView={view}
+        onSelectCategory={setSelectedCategoryId}
+        onSelectView={setView}
+        onCreateCategory={createCategory}
+        onUpdateCategory={updateCategory}
+        onDeleteCategory={removeCategory}
+        onImportExport={() => setShowImportExport(true)}
+      />
+
+      <div className="main-content">
+        {view === 'shortcuts' && (
+          <>
+            <div className="toolbar">
+              <input
+                className="search-input"
+                type="text"
+                placeholder="Search shortcuts..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+              />
+              <button className="primary" onClick={handleCreateShortcut}>
+                + New Shortcut
+              </button>
+            </div>
+            <div className="content-area">
+              <ShortcutList
+                shortcuts={filteredShortcuts}
+                categories={categories}
+                settings={settings}
+                onEdit={handleEditShortcut}
+                onDelete={handleDeleteShortcut}
+              />
+            </div>
+          </>
+        )}
+
+        {view === 'settings' && settings && (
+          <div className="content-area">
+            <SettingsPanel settings={settings} onUpdate={updateSettings} />
+          </div>
+        )}
+
+        {view === 'history' && (
+          <div className="content-area">
+            <HistoryView />
+          </div>
+        )}
+      </div>
+
+      {showEditor && (
+        <ShortcutEditor
+          shortcut={editingShortcut}
+          categories={categories}
+          settings={settings}
+          onSave={handleSaveShortcut}
+          onCancel={() => {
+            setShowEditor(false);
+            setEditingShortcut(null);
+          }}
+        />
+      )}
+
+      {showImportExport && (
+        <ImportExportModal
+          onClose={() => setShowImportExport(false)}
+          onImportComplete={refreshShortcuts}
+        />
+      )}
+    </div>
+  );
+}
