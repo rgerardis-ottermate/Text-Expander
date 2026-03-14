@@ -32,6 +32,7 @@ const createWindow = (): void => {
       preload: MAIN_WINDOW_PRELOAD_WEBPACK_ENTRY,
       contextIsolation: true,
       nodeIntegration: false,
+      sandbox: true,
     },
   });
 
@@ -72,21 +73,26 @@ function setupLaunchOnStartup(): void {
 
 // Handle form field responses from renderer
 function setupFormFieldHandler(): void {
-  ipcMain.on('formField:response', (_event, data: {
-    shortcutId: string;
-    values: Record<string, string>;
-    matchedTrigger: string;
-  }) => {
+  ipcMain.on('formField:response', (_event, data: unknown) => {
+    // Validate incoming data
+    if (!data || typeof data !== 'object') return;
+    const d = data as Record<string, unknown>;
+    if (typeof d.shortcutId !== 'string' || typeof d.values !== 'object' || !d.values) return;
+
     const shortcuts = getAllShortcuts();
     const settings = getSettings();
-    const shortcut = shortcuts.find((s) => s.id === data.shortcutId);
-    if (!shortcut) return;
+    const shortcut = shortcuts.find((s) => s.id === d.shortcutId);
+    if (!shortcut || !shortcut.formFields) return;
 
     let expandedText = resolveExpansion(shortcut.expansion, shortcuts, settings);
 
-    // Substitute form field values
-    for (const [name, value] of Object.entries(data.values)) {
-      expandedText = expandedText.split(`{{${name}}}`).join(value);
+    // Only substitute values for declared form fields
+    const allowedFields = new Set(shortcut.formFields.map((f) => f.name));
+    const values = d.values as Record<string, unknown>;
+    for (const [name, value] of Object.entries(values)) {
+      if (allowedFields.has(name) && typeof value === 'string' && value.length <= 10000) {
+        expandedText = expandedText.split(`{{${name}}}`).join(value);
+      }
     }
 
     replaceText(expandedText, 0);
