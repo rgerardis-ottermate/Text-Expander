@@ -1,6 +1,6 @@
 {
   "name": "milestones-text-expander",
-  "productName": "Milestones Text Expander",
+  "productName": "Text Expander",
   "version": "1.0.0",
   "description": "A system-wide text expander for Windows",
   "main": ".webpack/main",

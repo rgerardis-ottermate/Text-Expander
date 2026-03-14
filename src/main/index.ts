@@ -27,7 +27,7 @@ const createWindow = (): void => {
     width: 1000,
     minWidth: 800,
     minHeight: 600,
-    title: 'Milestones Text Expander',
+    title: 'Text Expander',
     webPreferences: {
       preload: MAIN_WINDOW_PRELOAD_WEBPACK_ENTRY,
       contextIsolation: true,

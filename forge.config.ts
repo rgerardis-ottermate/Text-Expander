@@ -13,16 +13,16 @@ import { preloadConfig } from './webpack.preload.config';
 const config: ForgeConfig = {
   packagerConfig: {
     asar: true,
-    name: 'Milestones Text Expander',
-    executableName: 'milestones-text-expander',
+    name: 'Text Expander',
+    executableName: 'text-expander',
     icon: './resources/icon',
     extraResource: ['./resources/tray-icon.png'],
   },
   rebuildConfig: {},
   makers: [
     new MakerSquirrel({
-      name: 'MilestonesTextExpander',
-      setupExe: 'MilestonesTextExpanderSetup.exe',
+      name: 'TextExpander',
+      setupExe: 'TextExpanderSetup.exe',
       setupIcon: './resources/icon.ico',
       iconUrl: 'https://raw.githubusercontent.com/rgerardis-ottermate/milestones-text-expander/main/resources/icon.ico',
       description: 'A system-wide text expander for Windows',
