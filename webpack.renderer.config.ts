@@ -1,4 +1,5 @@
 import type { Configuration } from 'webpack';
+import MiniCssExtractPlugin from 'mini-css-extract-plugin';
 
 import { plugins } from './webpack.plugins';
 
@@ -18,11 +19,14 @@ export const rendererConfig: Configuration = {
       },
       {
         test: /\.css$/,
-        use: [{ loader: 'style-loader' }, { loader: 'css-loader' }],
+        use: [{ loader: MiniCssExtractPlugin.loader }, { loader: 'css-loader' }],
       },
     ],
   },
-  plugins,
+  plugins: [
+    ...plugins,
+    new MiniCssExtractPlugin(),
+  ],
   resolve: {
     extensions: ['.js', '.ts', '.jsx', '.tsx', '.css'],
   },
