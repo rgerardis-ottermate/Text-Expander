@@ -1,5 +1,5 @@
 import { app, BrowserWindow, globalShortcut, ipcMain, session } from 'electron';
-import { registerIpcHandlers, assertObject } from './ipc-handlers';
+import { registerIpcHandlers, assertObject, setMainWindowRef } from './ipc-handlers';
 import { createTray, destroyTray } from './tray';
 import {
   startKeyboardListener,
@@ -67,6 +67,7 @@ const createWindow = (): void => {
   });
 
   setMainWindow(mainWindow);
+  setMainWindowRef(mainWindow);
 };
 
 function registerUndoHotkey(): void {
@@ -92,7 +93,9 @@ function setupLaunchOnStartup(): void {
 
 // Handle form field responses from renderer
 function setupFormFieldHandler(): void {
-  ipcMain.on('formField:response', (_event, data: unknown) => {
+  ipcMain.on('formField:response', (event, data: unknown) => {
+    // Validate sender
+    if (event.sender !== mainWindow?.webContents) return;
     // Validate incoming data
     let d: Record<string, unknown>;
     try {
@@ -175,7 +178,8 @@ app.on('before-quit', () => {
 });
 
 // Re-register hotkey and update startup settings when settings change
-ipcMain.on('settings:changed', () => {
+ipcMain.on('settings:changed', (event) => {
+  if (event.sender !== mainWindow?.webContents) return;
   globalShortcut.unregisterAll();
   registerUndoHotkey();
   setupLaunchOnStartup();

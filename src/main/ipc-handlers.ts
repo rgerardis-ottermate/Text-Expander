@@ -1,4 +1,4 @@
-import { ipcMain } from 'electron';
+import { ipcMain, BrowserWindow, IpcMainInvokeEvent } from 'electron';
 import {
   getAllShortcuts,
   createShortcut,
@@ -21,6 +21,15 @@ import { Shortcut, Category, AppSettings, FormField, MAX_CONTENT_LENGTH } from '
 const MAX_IMPORT_CATEGORIES = 100;
 const MAX_IMPORT_SHORTCUTS = 500;
 
+let mainWindowRef: BrowserWindow | null = null;
+
+export function setMainWindowRef(win: BrowserWindow | null): void {
+  mainWindowRef = win;
+}
+
+function isValidSender(event: IpcMainInvokeEvent): boolean {
+  return event.sender === mainWindowRef?.webContents;
+}
 const MAX_TRIGGER_LENGTH = 200;
 const VALID_HOTKEY_PATTERN = /^(Ctrl|Alt|Shift|Meta|Super|Command|Cmd)(\+(Ctrl|Alt|Shift|Meta|Super|Command|Cmd))*\+[A-Za-z0-9]$/;
 const VALID_COLOR_PATTERN = /^#[0-9a-fA-F]{3,8}$/;
@@ -200,29 +209,64 @@ function validateId(id: unknown): string {
 
 export function registerIpcHandlers(): void {
   // Shortcuts
-  ipcMain.handle('shortcuts:getAll', () => getAllShortcuts());
-  ipcMain.handle('shortcuts:create', (_event, data) => createShortcut(validateShortcutData(data)));
-  ipcMain.handle('shortcuts:update', (_event, id, data) =>
-    updateShortcut(validateId(id), validateShortcutUpdate(data)));
-  ipcMain.handle('shortcuts:delete', (_event, id) => deleteShortcut(validateId(id)));
+  ipcMain.handle('shortcuts:getAll', (event) => {
+    if (!isValidSender(event)) return;
+    return getAllShortcuts();
+  });
+  ipcMain.handle('shortcuts:create', (event, data) => {
+    if (!isValidSender(event)) return;
+    return createShortcut(validateShortcutData(data));
+  });
+  ipcMain.handle('shortcuts:update', (event, id, data) => {
+    if (!isValidSender(event)) return;
+    return updateShortcut(validateId(id), validateShortcutUpdate(data));
+  });
+  ipcMain.handle('shortcuts:delete', (event, id) => {
+    if (!isValidSender(event)) return;
+    return deleteShortcut(validateId(id));
+  });
 
   // Categories
-  ipcMain.handle('categories:getAll', () => getAllCategories());
-  ipcMain.handle('categories:create', (_event, data) => createCategory(validateCategoryData(data)));
-  ipcMain.handle('categories:update', (_event, id, data) =>
-    updateCategory(validateId(id), validateCategoryUpdate(data)));
-  ipcMain.handle('categories:delete', (_event, id) => deleteCategory(validateId(id)));
+  ipcMain.handle('categories:getAll', (event) => {
+    if (!isValidSender(event)) return;
+    return getAllCategories();
+  });
+  ipcMain.handle('categories:create', (event, data) => {
+    if (!isValidSender(event)) return;
+    return createCategory(validateCategoryData(data));
+  });
+  ipcMain.handle('categories:update', (event, id, data) => {
+    if (!isValidSender(event)) return;
+    return updateCategory(validateId(id), validateCategoryUpdate(data));
+  });
+  ipcMain.handle('categories:delete', (event, id) => {
+    if (!isValidSender(event)) return;
+    return deleteCategory(validateId(id));
+  });
 
   // Settings
-  ipcMain.handle('settings:get', () => getSettings());
-  ipcMain.handle('settings:update', (_event, data) => updateSettings(validateSettingsUpdate(data)));
+  ipcMain.handle('settings:get', (event) => {
+    if (!isValidSender(event)) return;
+    return getSettings();
+  });
+  ipcMain.handle('settings:update', (event, data) => {
+    if (!isValidSender(event)) return;
+    return updateSettings(validateSettingsUpdate(data));
+  });
 
   // History
-  ipcMain.handle('history:getAll', () => getAllHistory());
-  ipcMain.handle('history:clear', () => clearHistory());
+  ipcMain.handle('history:getAll', (event) => {
+    if (!isValidSender(event)) return;
+    return getAllHistory();
+  });
+  ipcMain.handle('history:clear', (event) => {
+    if (!isValidSender(event)) return;
+    return clearHistory();
+  });
 
   // Bulk import
-  ipcMain.handle('data:importBulk', (_event, data: unknown) => {
+  ipcMain.handle('data:importBulk', (event, data: unknown) => {
+    if (!isValidSender(event)) return;
     const d = assertObject(data, 'import');
 
     if (!Array.isArray(d.categories) || !Array.isArray(d.shortcuts)) {

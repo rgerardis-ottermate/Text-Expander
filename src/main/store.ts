@@ -1,4 +1,5 @@
 import Store from 'electron-store';
+import * as fs from 'fs';
 import { v4 as uuidv4 } from 'uuid';
 import { Shortcut, Category, ExpansionRecord, AppSettings, DEFAULT_SETTINGS } from '../shared/types';
 
@@ -9,14 +10,86 @@ interface StoreSchema {
   settings: AppSettings;
 }
 
-const store = new Store<StoreSchema>({
-  defaults: {
-    shortcuts: [],
-    categories: [],
-    history: [],
-    settings: DEFAULT_SETTINGS,
-  },
-});
+// App-specific key for electron-store's built-in encryption (obfuscation-level).
+// This prevents casual reading of the plaintext JSON on disk.
+const ENCRYPTION_KEY = 'milestones-text-expander-v1-store-key';
+
+const storeDefaults: StoreSchema = {
+  shortcuts: [],
+  categories: [],
+  history: [],
+  settings: DEFAULT_SETTINGS,
+};
+
+function createStore(): Store<StoreSchema> {
+  const encrypted = new Store<StoreSchema>({
+    encryptionKey: ENCRYPTION_KEY,
+    defaults: storeDefaults,
+  });
+
+  // Attempt to read a value to verify the store is readable.
+  // If the file was previously unencrypted, this will throw.
+  try {
+    encrypted.get('settings');
+    return encrypted;
+  } catch {
+    // Store file exists but is unencrypted (or corrupted).
+    // Try to migrate the data by reading the raw file as plain JSON.
+    return migrateUnencryptedStore(encrypted);
+  }
+}
+
+function migrateUnencryptedStore(encrypted: Store<StoreSchema>): Store<StoreSchema> {
+  const storePath = encrypted.path;
+  let oldData: Partial<StoreSchema> = {};
+
+  try {
+    if (fs.existsSync(storePath)) {
+      const raw = fs.readFileSync(storePath, 'utf-8');
+      oldData = JSON.parse(raw) as Partial<StoreSchema>;
+
+      // Back up the old unencrypted file before overwriting
+      const backupPath = storePath + '.backup';
+      fs.copyFileSync(storePath, backupPath);
+    }
+  } catch {
+    // If we can't read/parse the old file, start fresh with defaults.
+    oldData = {};
+  }
+
+  // Delete the existing file so electron-store can recreate it encrypted
+  try {
+    if (fs.existsSync(storePath)) {
+      fs.unlinkSync(storePath);
+    }
+  } catch {
+    // If deletion fails, clear will overwrite it
+  }
+
+  // Create a fresh encrypted store
+  const fresh = new Store<StoreSchema>({
+    encryptionKey: ENCRYPTION_KEY,
+    defaults: storeDefaults,
+  });
+
+  // Re-populate with old data (now written encrypted)
+  if (oldData.shortcuts && Array.isArray(oldData.shortcuts)) {
+    fresh.set('shortcuts', oldData.shortcuts);
+  }
+  if (oldData.categories && Array.isArray(oldData.categories)) {
+    fresh.set('categories', oldData.categories);
+  }
+  if (oldData.history && Array.isArray(oldData.history)) {
+    fresh.set('history', oldData.history);
+  }
+  if (oldData.settings && typeof oldData.settings === 'object') {
+    fresh.set('settings', { ...storeDefaults.settings, ...oldData.settings });
+  }
+
+  return fresh;
+}
+
+const store = createStore();
 
 // PERF-001: In-memory caches to avoid disk reads on every keystroke
 let shortcutsCache: Shortcut[] | null = null;
