@@ -11,12 +11,31 @@ import {
 import { getSettings, getAllShortcuts, flushHistory } from './store';
 import { resolveExpansion, resolveFormFields } from './expansion-engine';
 import { replaceText } from './text-replacer';
+import * as path from 'path';
+import { spawn } from 'child_process';
 
 declare const MAIN_WINDOW_WEBPACK_ENTRY: string;
 declare const MAIN_WINDOW_PRELOAD_WEBPACK_ENTRY: string;
 
-if (require('electron-squirrel-startup')) {
-  app.quit();
+// Handle Squirrel.Windows installer events (inlined from electron-squirrel-startup).
+// During install/update/uninstall, Squirrel passes a command-line flag and the app
+// should create/remove shortcuts via Update.exe, then quit immediately.
+if (process.platform === 'win32') {
+  const squirrelCommand = process.argv[1];
+  const target = path.basename(process.execPath);
+  const updateExe = path.resolve(path.dirname(process.execPath), '..', 'Update.exe');
+
+  const spawnUpdate = (args: string[]): void => {
+    spawn(updateExe, args, { detached: true }).on('close', () => app.quit());
+  };
+
+  if (squirrelCommand === '--squirrel-install' || squirrelCommand === '--squirrel-updated') {
+    spawnUpdate([`--createShortcut=${target}`]);
+  } else if (squirrelCommand === '--squirrel-uninstall') {
+    spawnUpdate([`--removeShortcut=${target}`]);
+  } else if (squirrelCommand === '--squirrel-obsolete') {
+    app.quit();
+  }
 }
 
 let mainWindow: BrowserWindow | null = null;
