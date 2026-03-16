@@ -22,7 +22,7 @@ export default function HistoryView() {
 
   return (
     <div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
+      <div className="history-header">
         <h2>Expansion History</h2>
         {history.length > 0 && (
           <button className="danger" onClick={handleClear}>
@@ -32,13 +32,13 @@ export default function HistoryView() {
       </div>
 
       {history.length === 0 ? (
-        <div className="empty-state" style={{ height: 'auto', paddingTop: 60 }}>
+        <div className="empty-state empty-state-inline">
           <h2>No history yet</h2>
           <p>Expansions will appear here as you use your shortcuts.</p>
         </div>
       ) : (
         <>
-          <div style={{ marginBottom: 16, color: 'var(--text-secondary)' }}>
+          <div className="history-summary">
             Total expansions: {history.length}
           </div>
           <table className="history-table">
@@ -53,10 +53,10 @@ export default function HistoryView() {
               {pagedHistory.map((record, index) => (
                 <tr key={page * PAGE_SIZE + index}>
                   <td className="trigger-cell">{record.trigger}</td>
-                  <td style={{ maxWidth: 300, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  <td className="history-expansion-cell">
                     {record.expandedText}
                   </td>
-                  <td style={{ color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>
+                  <td className="history-time-cell">
                     {new Date(record.timestamp).toLocaleString()}
                   </td>
                 </tr>
@@ -64,7 +64,7 @@ export default function HistoryView() {
             </tbody>
           </table>
           {totalPages > 1 && (
-            <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 16, marginTop: 16 }}>
+            <div className="history-pagination">
               <button
                 className="secondary"
                 disabled={page === 0}
@@ -72,7 +72,7 @@ export default function HistoryView() {
               >
                 Previous
               </button>
-              <span style={{ color: 'var(--text-secondary)' }}>
+              <span className="history-page-indicator">
                 Page {page + 1} of {totalPages}
               </span>
               <button

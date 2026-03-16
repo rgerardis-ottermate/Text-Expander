@@ -243,6 +243,38 @@ textarea {
   font-size: 20px;
 }
 
+.modal-body-narrow {
+  width: 400px;
+}
+
+/* Import/Export modal */
+.import-export-mode-buttons {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.import-export-description {
+  color: var(--text-secondary);
+  margin-bottom: 16px;
+}
+
+.import-export-status {
+  margin-top: 16px;
+}
+
+.import-export-status-success {
+  color: var(--success);
+}
+
+.import-export-status-error {
+  color: var(--danger);
+}
+
+.hidden-file-input {
+  display: none;
+}
+
 .form-group {
   margin-bottom: 16px;
 }
@@ -270,6 +302,28 @@ textarea {
   flex: 1;
 }
 
+.form-group-compact {
+  margin-bottom: 0;
+}
+
+.form-group-spaced {
+  margin-top: 8px;
+}
+
+.form-field-hint {
+  color: var(--text-secondary);
+  font-weight: normal;
+}
+
+.form-field-row {
+  margin-bottom: 8px;
+}
+
+.form-field-remove-btn {
+  align-self: center;
+  padding: 6px 10px;
+}
+
 .form-actions {
   display: flex;
   gap: 12px;
@@ -287,6 +341,55 @@ textarea {
   width: 18px;
   height: 18px;
   accent-color: var(--accent);
+}
+
+/* Category sidebar */
+.category-edit-input {
+  width: 100%;
+  padding: 4px 8px;
+}
+
+.category-name {
+  flex: 1;
+}
+
+.category-color-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-right: 8px;
+}
+
+.category-action {
+  font-size: 12px;
+  opacity: 0.5;
+  cursor: pointer;
+}
+
+.category-action-delete {
+  font-size: 12px;
+  opacity: 0.5;
+  cursor: pointer;
+  color: var(--danger);
+}
+
+.category-input-wrapper {
+  padding: 4px 12px;
+}
+
+.category-new-input {
+  width: 100%;
+  padding: 6px 8px;
+}
+
+.nav-item-add-category {
+  color: var(--accent);
+  font-size: 13px;
+}
+
+.nav-section-views {
+  margin-top: 16px;
 }
 
 /* Sidebar styles */
@@ -342,6 +445,24 @@ textarea {
 }
 
 /* Settings panel */
+.settings-heading {
+  margin-bottom: 24px;
+}
+
+.settings-hint {
+  color: var(--text-secondary);
+  margin-top: 4px;
+  display: block;
+}
+
+.checkbox-label-inline {
+  margin-bottom: 0;
+}
+
+.form-actions-start {
+  justify-content: flex-start;
+}
+
 .settings-grid {
   display: grid;
   gap: 20px;
@@ -349,6 +470,47 @@ textarea {
 }
 
 /* History view */
+.history-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+.empty-state-inline {
+  height: auto;
+  padding-top: 60px;
+}
+
+.history-summary {
+  margin-bottom: 16px;
+  color: var(--text-secondary);
+}
+
+.history-expansion-cell {
+  max-width: 300px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.history-time-cell {
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.history-pagination {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.history-page-indicator {
+  color: var(--text-secondary);
+}
+
 .history-table {
   width: 100%;
   border-collapse: collapse;
