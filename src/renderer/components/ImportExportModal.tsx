@@ -92,7 +92,7 @@ export default function ImportExportModal({ onClose, onImportComplete }: Props) 
     <Modal onClose={onClose}>
         <h2>Import / Export</h2>
 
-        <div style={{ display: 'flex', gap: 12, marginBottom: 20 }}>
+        <div className="import-export-mode-buttons">
           <button
             className={mode === 'export' ? 'primary' : 'secondary'}
             onClick={() => setMode('export')}
@@ -109,7 +109,7 @@ export default function ImportExportModal({ onClose, onImportComplete }: Props) 
 
         {mode === 'export' ? (
           <div>
-            <p style={{ color: 'var(--text-secondary)', marginBottom: 16 }}>
+            <p className="import-export-description">
               Export all your shortcuts and categories as a JSON file.
             </p>
             <button className="primary" onClick={handleExport}>
@@ -118,7 +118,7 @@ export default function ImportExportModal({ onClose, onImportComplete }: Props) 
           </div>
         ) : (
           <div>
-            <p style={{ color: 'var(--text-secondary)', marginBottom: 16 }}>
+            <p className="import-export-description">
               Import shortcuts from a previously exported JSON file. Imported shortcuts will be added
               alongside existing ones.
             </p>
@@ -127,7 +127,7 @@ export default function ImportExportModal({ onClose, onImportComplete }: Props) 
               type="file"
               accept=".json"
               onChange={handleImport}
-              style={{ display: 'none' }}
+              className="hidden-file-input"
             />
             <button className="primary" onClick={() => fileInputRef.current?.click()}>
               Select File to Import
@@ -136,7 +136,7 @@ export default function ImportExportModal({ onClose, onImportComplete }: Props) 
         )}
 
         {status && (
-          <p style={{ marginTop: 16, color: status.includes('failed') ? 'var(--danger)' : 'var(--success)' }}>
+          <p className={`import-export-status ${status.includes('failed') ? 'import-export-status-error' : 'import-export-status-success'}`}>
             {status}
           </p>
         )}
