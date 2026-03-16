@@ -1,5 +1,5 @@
-import { app, BrowserWindow, globalShortcut, ipcMain } from 'electron';
-import { registerIpcHandlers } from './ipc-handlers';
+import { app, BrowserWindow, globalShortcut, ipcMain, session } from 'electron';
+import { registerIpcHandlers, assertObject } from './ipc-handlers';
 import { createTray, destroyTray } from './tray';
 import {
   startKeyboardListener,
@@ -8,8 +8,8 @@ import {
   setEnabled,
   undoLastExpansion,
 } from './keyboard-listener';
-import { getSettings, getAllShortcuts } from './store';
-import { resolveExpansion } from './expansion-engine';
+import { getSettings, getAllShortcuts, flushHistory } from './store';
+import { resolveExpansion, resolveFormFields } from './expansion-engine';
 import { replaceText } from './text-replacer';
 
 declare const MAIN_WINDOW_WEBPACK_ENTRY: string;
@@ -38,7 +38,7 @@ const createWindow = (): void => {
 
   mainWindow.loadURL(MAIN_WINDOW_WEBPACK_ENTRY);
 
-  if (process.env.NODE_ENV === 'development') {
+  if (!app.isPackaged) {
     mainWindow.webContents.openDevTools();
   }
 
@@ -75,8 +75,12 @@ function setupLaunchOnStartup(): void {
 function setupFormFieldHandler(): void {
   ipcMain.on('formField:response', (_event, data: unknown) => {
     // Validate incoming data
-    if (!data || typeof data !== 'object') return;
-    const d = data as Record<string, unknown>;
+    let d: Record<string, unknown>;
+    try {
+      d = assertObject(data, 'formField response');
+    } catch {
+      return;
+    }
     if (typeof d.shortcutId !== 'string' || typeof d.values !== 'object' || !d.values) return;
 
     const shortcuts = getAllShortcuts();
@@ -84,24 +88,38 @@ function setupFormFieldHandler(): void {
     const shortcut = shortcuts.find((s) => s.id === d.shortcutId);
     if (!shortcut || !shortcut.formFields) return;
 
-    let expandedText = resolveExpansion(shortcut.expansion, shortcuts, settings);
+    const expandedText = resolveExpansion(shortcut.expansion, shortcuts, settings);
 
     // Only substitute values for declared form fields
     const allowedFields = new Set(shortcut.formFields.map((f) => f.name));
     const values = d.values as Record<string, unknown>;
+    // Filter to only string values before passing to resolveFormFields
+    const stringValues: Record<string, string> = {};
     for (const [name, value] of Object.entries(values)) {
-      if (allowedFields.has(name) && typeof value === 'string' && value.length <= 10000) {
-        expandedText = expandedText.split(`{{${name}}}`).join(value);
+      if (typeof value === 'string') {
+        stringValues[name] = value;
       }
     }
+    const finalText = resolveFormFields(expandedText, stringValues, allowedFields);
 
-    replaceText(expandedText, 0);
+    replaceText(finalText, 0)
+      .catch(err => console.error('Text replacement failed:', err));
   });
 }
 
 app.on('ready', () => {
   registerIpcHandlers();
   createWindow();
+
+  session.defaultSession.webRequest.onHeadersReceived((details, callback) => {
+    callback({
+      responseHeaders: {
+        ...details.responseHeaders,
+        'X-Content-Type-Options': ['nosniff'],
+        'X-Frame-Options': ['DENY'],
+      },
+    });
+  });
 
   if (mainWindow) {
     createTray(mainWindow);
@@ -127,6 +145,7 @@ app.on('activate', () => {
 });
 
 app.on('before-quit', () => {
+  flushHistory();
   stopKeyboardListener();
   globalShortcut.unregisterAll();
   destroyTray();

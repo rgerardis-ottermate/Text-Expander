@@ -19,8 +19,8 @@ export function createTray(mainWindow: BrowserWindow): Tray {
     icon = nativeImage.createFromPath(getTrayIconPath());
     // Resize for tray (16x16 on most platforms)
     icon = icon.resize({ width: 16, height: 16 });
-  } catch {
-    // Fallback to empty icon if file not found
+  } catch (error) {
+    console.warn('Failed to load tray icon:', error);
     icon = nativeImage.createEmpty();
   }
 

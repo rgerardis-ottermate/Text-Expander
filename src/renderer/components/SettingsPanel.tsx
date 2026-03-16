@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { AppSettings } from '../../shared/types';
+import { useState, useEffect } from 'react';
+import { AppSettings, DEFAULT_SETTINGS } from '../../shared/types';
 
 interface Props {
   settings: AppSettings;
@@ -12,7 +12,17 @@ export default function SettingsPanel({ settings, onUpdate }: Props) {
   const [maxNestingDepth, setMaxNestingDepth] = useState(settings.maxNestingDepth);
   const [undoHotkey, setUndoHotkey] = useState(settings.undoHotkey);
   const [launchOnStartup, setLaunchOnStartup] = useState(settings.launchOnStartup);
+  const [expansionDelay, setExpansionDelay] = useState(settings.expansionDelay ?? DEFAULT_SETTINGS.expansionDelay);
   const [saved, setSaved] = useState(false);
+
+  useEffect(() => {
+    setPrefix(settings.prefix);
+    setDateFormat(settings.dateFormat);
+    setMaxNestingDepth(settings.maxNestingDepth);
+    setUndoHotkey(settings.undoHotkey);
+    setLaunchOnStartup(settings.launchOnStartup);
+    setExpansionDelay(settings.expansionDelay ?? DEFAULT_SETTINGS.expansionDelay);
+  }, [settings]);
 
   const handleSave = async () => {
     await onUpdate({
@@ -21,6 +31,7 @@ export default function SettingsPanel({ settings, onUpdate }: Props) {
       maxNestingDepth,
       undoHotkey,
       launchOnStartup,
+      expansionDelay,
     });
     window.electronAPI.notifySettingsChanged();
     setSaved(true);
@@ -66,7 +77,7 @@ export default function SettingsPanel({ settings, onUpdate }: Props) {
             value={maxNestingDepth}
             onChange={(e) => setMaxNestingDepth(parseInt(e.target.value) || 1)}
             min={1}
-            max={50}
+            max={20}
           />
           <small style={{ color: 'var(--text-secondary)', marginTop: 4, display: 'block' }}>
             Maximum depth for nested/chained shortcut resolution
@@ -83,6 +94,21 @@ export default function SettingsPanel({ settings, onUpdate }: Props) {
           />
           <small style={{ color: 'var(--text-secondary)', marginTop: 4, display: 'block' }}>
             Global hotkey to undo the last expansion
+          </small>
+        </div>
+
+        <div className="form-group">
+          <label>Expansion Delay (ms)</label>
+          <input
+            type="number"
+            value={expansionDelay}
+            onChange={(e) => setExpansionDelay(parseInt(e.target.value) || 0)}
+            min={0}
+            max={500}
+            step={10}
+          />
+          <small style={{ color: 'var(--text-secondary)', marginTop: 4, display: 'block' }}>
+            Delay before pasting expansion text (0 uses default). Increase if expansions are unreliable.
           </small>
         </div>
 
