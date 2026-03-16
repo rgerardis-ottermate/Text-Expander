@@ -103,6 +103,38 @@ textarea {
   font-size: 20px;
 }
 
+.modal-body-narrow {
+  width: 400px;
+}
+
+/* Import/Export modal */
+.import-export-mode-buttons {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.import-export-description {
+  color: var(--text-secondary);
+  margin-bottom: 16px;
+}
+
+.import-export-status {
+  margin-top: 16px;
+}
+
+.import-export-status-success {
+  color: var(--success);
+}
+
+.import-export-status-error {
+  color: var(--danger);
+}
+
+.hidden-file-input {
+  display: none;
+}
+
 /* Forms */
 .form-group {
   margin-bottom: 16px;
@@ -131,6 +163,28 @@ textarea {
   flex: 1;
 }
 
+.form-group-compact {
+  margin-bottom: 0;
+}
+
+.form-group-spaced {
+  margin-top: 8px;
+}
+
+.form-field-hint {
+  color: var(--text-secondary);
+  font-weight: normal;
+}
+
+.form-field-row {
+  margin-bottom: 8px;
+}
+
+.form-field-remove-btn {
+  align-self: center;
+  padding: 6px 10px;
+}
+
 .form-actions {
   display: flex;
   gap: 12px;
@@ -148,4 +202,8 @@ textarea {
   width: 18px;
   height: 18px;
   accent-color: var(--accent);
+}
+
+.checkbox-label-inline {
+  margin-bottom: 0;
 }

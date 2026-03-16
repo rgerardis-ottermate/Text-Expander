@@ -1,5 +1,5 @@
-import { app, BrowserWindow, globalShortcut, ipcMain } from 'electron';
-import { registerIpcHandlers } from './ipc-handlers';
+import { app, BrowserWindow, globalShortcut, ipcMain, session } from 'electron';
+import { registerIpcHandlers, assertObject, setMainWindowRef } from './ipc-handlers';
 import { createTray, destroyTray } from './tray';
 import {
   startKeyboardListener,
@@ -8,15 +8,34 @@ import {
   setEnabled,
   undoLastExpansion,
 } from './keyboard-listener';
-import { getSettings, getAllShortcuts } from './store';
-import { resolveExpansion } from './expansion-engine';
+import { getSettings, getAllShortcuts, flushHistory } from './store';
+import { resolveExpansion, resolveFormFields } from './expansion-engine';
 import { replaceText } from './text-replacer';
+import * as path from 'path';
+import { spawn } from 'child_process';
 
 declare const MAIN_WINDOW_WEBPACK_ENTRY: string;
 declare const MAIN_WINDOW_PRELOAD_WEBPACK_ENTRY: string;
 
-if (require('electron-squirrel-startup')) {
-  app.quit();
+// Handle Squirrel.Windows installer events (inlined from electron-squirrel-startup).
+// During install/update/uninstall, Squirrel passes a command-line flag and the app
+// should create/remove shortcuts via Update.exe, then quit immediately.
+if (process.platform === 'win32') {
+  const squirrelCommand = process.argv[1];
+  const target = path.basename(process.execPath);
+  const updateExe = path.resolve(path.dirname(process.execPath), '..', 'Update.exe');
+
+  const spawnUpdate = (args: string[]): void => {
+    spawn(updateExe, args, { detached: true }).on('close', () => app.quit());
+  };
+
+  if (squirrelCommand === '--squirrel-install' || squirrelCommand === '--squirrel-updated') {
+    spawnUpdate([`--createShortcut=${target}`]);
+  } else if (squirrelCommand === '--squirrel-uninstall') {
+    spawnUpdate([`--removeShortcut=${target}`]);
+  } else if (squirrelCommand === '--squirrel-obsolete') {
+    app.quit();
+  }
 }
 
 let mainWindow: BrowserWindow | null = null;
@@ -38,7 +57,7 @@ const createWindow = (): void => {
 
   mainWindow.loadURL(MAIN_WINDOW_WEBPACK_ENTRY);
 
-  if (process.env.NODE_ENV === 'development') {
+  if (!app.isPackaged) {
     mainWindow.webContents.openDevTools();
   }
 
@@ -48,6 +67,7 @@ const createWindow = (): void => {
   });
 
   setMainWindow(mainWindow);
+  setMainWindowRef(mainWindow);
 };
 
 function registerUndoHotkey(): void {
@@ -73,10 +93,16 @@ function setupLaunchOnStartup(): void {
 
 // Handle form field responses from renderer
 function setupFormFieldHandler(): void {
-  ipcMain.on('formField:response', (_event, data: unknown) => {
+  ipcMain.on('formField:response', (event, data: unknown) => {
+    // Validate sender
+    if (event.sender !== mainWindow?.webContents) return;
     // Validate incoming data
-    if (!data || typeof data !== 'object') return;
-    const d = data as Record<string, unknown>;
+    let d: Record<string, unknown>;
+    try {
+      d = assertObject(data, 'formField response');
+    } catch {
+      return;
+    }
     if (typeof d.shortcutId !== 'string' || typeof d.values !== 'object' || !d.values) return;
 
     const shortcuts = getAllShortcuts();
@@ -84,24 +110,38 @@ function setupFormFieldHandler(): void {
     const shortcut = shortcuts.find((s) => s.id === d.shortcutId);
     if (!shortcut || !shortcut.formFields) return;
 
-    let expandedText = resolveExpansion(shortcut.expansion, shortcuts, settings);
+    const expandedText = resolveExpansion(shortcut.expansion, shortcuts, settings);
 
     // Only substitute values for declared form fields
     const allowedFields = new Set(shortcut.formFields.map((f) => f.name));
     const values = d.values as Record<string, unknown>;
+    // Filter to only string values before passing to resolveFormFields
+    const stringValues: Record<string, string> = {};
     for (const [name, value] of Object.entries(values)) {
-      if (allowedFields.has(name) && typeof value === 'string' && value.length <= 10000) {
-        expandedText = expandedText.split(`{{${name}}}`).join(value);
+      if (typeof value === 'string') {
+        stringValues[name] = value;
       }
     }
+    const finalText = resolveFormFields(expandedText, stringValues, allowedFields);
 
-    replaceText(expandedText, 0);
+    replaceText(finalText, 0)
+      .catch(err => console.error('Text replacement failed:', err));
   });
 }
 
 app.on('ready', () => {
   registerIpcHandlers();
   createWindow();
+
+  session.defaultSession.webRequest.onHeadersReceived((details, callback) => {
+    callback({
+      responseHeaders: {
+        ...details.responseHeaders,
+        'X-Content-Type-Options': ['nosniff'],
+        'X-Frame-Options': ['DENY'],
+      },
+    });
+  });
 
   if (mainWindow) {
     createTray(mainWindow);
@@ -127,6 +167,7 @@ app.on('activate', () => {
 });
 
 app.on('before-quit', () => {
+  flushHistory();
   stopKeyboardListener();
   globalShortcut.unregisterAll();
   destroyTray();
@@ -137,7 +178,8 @@ app.on('before-quit', () => {
 });
 
 // Re-register hotkey and update startup settings when settings change
-ipcMain.on('settings:changed', () => {
+ipcMain.on('settings:changed', (event) => {
+  if (event.sender !== mainWindow?.webContents) return;
   globalShortcut.unregisterAll();
   registerUndoHotkey();
   setupLaunchOnStartup();

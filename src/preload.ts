@@ -27,6 +27,10 @@ const api = {
   getHistory: (): Promise<ExpansionRecord[]> => ipcRenderer.invoke('history:getAll'),
   clearHistory: (): Promise<void> => ipcRenderer.invoke('history:clear'),
 
+  // Bulk import
+  importBulk: (data: { categories: unknown[]; shortcuts: unknown[] }): Promise<{ categoryCount: number; shortcutCount: number }> =>
+    ipcRenderer.invoke('data:importBulk', data),
+
   // Events from main process
   onExpansionToggle: (callback: (enabled: boolean) => void) => {
     const handler = (_event: Electron.IpcRendererEvent, enabled: boolean) => callback(enabled);

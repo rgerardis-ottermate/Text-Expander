@@ -90,27 +90,21 @@ export default function CategorySidebar({
                 }}
                 onClick={(e) => e.stopPropagation()}
                 autoFocus
-                style={{ width: '100%', padding: '4px 8px' }}
+                className="category-edit-input"
               />
             ) : (
               <>
-                <span style={{ flex: 1 }}>
+                <span className="category-name">
                   {category.color && (
                     <span
-                      style={{
-                        display: 'inline-block',
-                        width: 8,
-                        height: 8,
-                        borderRadius: '50%',
-                        backgroundColor: category.color,
-                        marginRight: 8,
-                      }}
+                      className="category-color-dot"
+                      style={{ backgroundColor: category.color }}
                     />
                   )}
                   {category.name}
                 </span>
                 <span
-                  style={{ fontSize: 12, opacity: 0.5, cursor: 'pointer' }}
+                  className="category-action"
                   onClick={(e) => {
                     e.stopPropagation();
                     handleStartEdit(category);
@@ -120,9 +114,10 @@ export default function CategorySidebar({
                   ...
                 </span>
                 <span
-                  style={{ fontSize: 12, opacity: 0.5, cursor: 'pointer', color: 'var(--danger)' }}
+                  className="category-action-delete"
                   onClick={(e) => {
                     e.stopPropagation();
+                    if (!confirm('Delete this category? Shortcuts in this category will be uncategorized.')) return;
                     onDeleteCategory(category.id);
                   }}
                   title="Delete"
@@ -135,7 +130,7 @@ export default function CategorySidebar({
         ))}
 
         {showInput ? (
-          <div style={{ padding: '4px 12px' }}>
+          <div className="category-input-wrapper">
             <input
               type="text"
               placeholder="Category name"
@@ -146,20 +141,19 @@ export default function CategorySidebar({
                 if (e.key === 'Escape') setShowInput(false);
               }}
               autoFocus
-              style={{ width: '100%', padding: '6px 8px' }}
+              className="category-new-input"
             />
           </div>
         ) : (
           <div
-            className="nav-item"
+            className="nav-item nav-item-add-category"
             onClick={() => setShowInput(true)}
-            style={{ color: 'var(--accent)', fontSize: 13 }}
           >
             + Add Category
           </div>
         )}
 
-        <div className="nav-section" style={{ marginTop: 16 }}>
+        <div className="nav-section nav-section-views">
           Views
         </div>
 

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Shortcut, Category, AppSettings, FormField } from '../../shared/types';
+import Modal from './Modal';
 
 interface Props {
   shortcut: Shortcut | null;
@@ -53,8 +54,7 @@ export default function ShortcutEditor({ shortcut, categories, settings, onSave,
   };
 
   return (
-    <div className="modal-overlay" onClick={onCancel}>
-      <div className="modal" onClick={(e) => e.stopPropagation()}>
+    <Modal onClose={onCancel}>
         <h2>{shortcut ? 'Edit Shortcut' : 'New Shortcut'}</h2>
         <form onSubmit={handleSubmit}>
           <div className="form-row">
@@ -103,7 +103,7 @@ export default function ShortcutEditor({ shortcut, categories, settings, onSave,
                   checked={requiresPrefix}
                   onChange={(e) => setRequiresPrefix(e.target.checked)}
                 />
-                <label htmlFor="requiresPrefix" style={{ marginBottom: 0 }}>
+                <label htmlFor="requiresPrefix" className="checkbox-label-inline">
                   Requires prefix ({settings?.prefix ?? ';;'})
                 </label>
               </div>
@@ -116,23 +116,23 @@ export default function ShortcutEditor({ shortcut, categories, settings, onSave,
                   checked={caseSensitive}
                   onChange={(e) => setCaseSensitive(e.target.checked)}
                 />
-                <label htmlFor="caseSensitive" style={{ marginBottom: 0 }}>
+                <label htmlFor="caseSensitive" className="checkbox-label-inline">
                   Case sensitive
                 </label>
               </div>
             </div>
           </div>
 
-          <div className="form-group" style={{ marginTop: 8 }}>
+          <div className="form-group form-group-spaced">
             <label>
               Form Fields{' '}
-              <span style={{ color: 'var(--text-secondary)', fontWeight: 'normal' }}>
+              <span className="form-field-hint">
                 (use {'{{fieldName}}'} in expansion)
               </span>
             </label>
             {formFields.map((field, index) => (
-              <div key={index} className="form-row" style={{ marginBottom: 8 }}>
-                <div className="form-group" style={{ marginBottom: 0 }}>
+              <div key={index} className="form-row form-field-row">
+                <div className="form-group form-group-compact">
                   <input
                     type="text"
                     placeholder="Field name"
@@ -140,7 +140,7 @@ export default function ShortcutEditor({ shortcut, categories, settings, onSave,
                     onChange={(e) => handleUpdateFormField(index, { name: e.target.value })}
                   />
                 </div>
-                <div className="form-group" style={{ marginBottom: 0 }}>
+                <div className="form-group form-group-compact">
                   <input
                     type="text"
                     placeholder="Display label"
@@ -148,7 +148,7 @@ export default function ShortcutEditor({ shortcut, categories, settings, onSave,
                     onChange={(e) => handleUpdateFormField(index, { label: e.target.value })}
                   />
                 </div>
-                <div className="form-group" style={{ marginBottom: 0 }}>
+                <div className="form-group form-group-compact">
                   <input
                     type="text"
                     placeholder="Default value"
@@ -158,9 +158,8 @@ export default function ShortcutEditor({ shortcut, categories, settings, onSave,
                 </div>
                 <button
                   type="button"
-                  className="danger"
+                  className="danger form-field-remove-btn"
                   onClick={() => handleRemoveFormField(index)}
-                  style={{ alignSelf: 'center', padding: '6px 10px' }}
                 >
                   x
                 </button>
@@ -180,7 +179,6 @@ export default function ShortcutEditor({ shortcut, categories, settings, onSave,
             </button>
           </div>
         </form>
-      </div>
-    </div>
+    </Modal>
   );
 }

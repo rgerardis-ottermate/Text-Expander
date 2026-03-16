@@ -1,5 +1,7 @@
 import { useState, useRef } from 'react';
 import { Shortcut, Category } from '../../shared/types';
+import { validateArray, isValidShortcut, isValidCategory } from '../ipcValidation';
+import Modal from './Modal';
 
 interface Props {
   onClose: () => void;
@@ -19,8 +21,11 @@ export default function ImportExportModal({ onClose, onImportComplete }: Props) 
 
   const handleExport = async () => {
     try {
-      const shortcuts = await window.electronAPI.getShortcuts();
-      const categories = await window.electronAPI.getCategories();
+      const rawShortcuts = await window.electronAPI.getShortcuts();
+      const rawCategories = await window.electronAPI.getCategories();
+
+      const shortcuts = validateArray(rawShortcuts, isValidShortcut, 'export shortcuts');
+      const categories = validateArray(rawCategories, isValidCategory, 'export categories');
 
       const data: ExportData = {
         version: 1,
@@ -50,29 +55,33 @@ export default function ImportExportModal({ onClose, onImportComplete }: Props) 
 
     try {
       const text = await file.text();
-      const data: ExportData = JSON.parse(text);
+      const data = JSON.parse(text);
 
       if (data.version !== 1) {
         setStatus('Unsupported file version');
         return;
       }
 
-      // Import categories first
-      for (const category of data.categories) {
-        const { id, ...rest } = category;
-        await window.electronAPI.createCategory(rest);
+      if (!Array.isArray(data.categories) || !Array.isArray(data.shortcuts)) {
+        setStatus('Invalid import file: missing categories or shortcuts arrays');
+        return;
       }
 
-      // Import shortcuts (without category references since IDs change)
-      for (const shortcut of data.shortcuts) {
-        const { id, createdAt, updatedAt, categoryId, ...rest } = shortcut;
-        await window.electronAPI.createShortcut({
-          ...rest,
-          categoryId: null,
-        });
+      if (data.categories.length > 100) {
+        setStatus('Too many categories: maximum 100 allowed');
+        return;
+      }
+      if (data.shortcuts.length > 500) {
+        setStatus('Too many shortcuts: maximum 500 allowed');
+        return;
       }
 
-      setStatus(`Imported ${data.shortcuts.length} shortcuts and ${data.categories.length} categories!`);
+      const result = await window.electronAPI.importBulk({
+        categories: data.categories,
+        shortcuts: data.shortcuts,
+      });
+
+      setStatus(`Imported ${result.categoryCount} categories and ${result.shortcutCount} shortcuts!`);
       onImportComplete();
     } catch (error) {
       setStatus('Import failed: ' + (error as Error).message);
@@ -80,11 +89,10 @@ export default function ImportExportModal({ onClose, onImportComplete }: Props) 
   };
 
   return (
-    <div className="modal-overlay" onClick={onClose}>
-      <div className="modal" onClick={(e) => e.stopPropagation()}>
+    <Modal onClose={onClose}>
         <h2>Import / Export</h2>
 
-        <div style={{ display: 'flex', gap: 12, marginBottom: 20 }}>
+        <div className="import-export-mode-buttons">
           <button
             className={mode === 'export' ? 'primary' : 'secondary'}
             onClick={() => setMode('export')}
@@ -101,7 +109,7 @@ export default function ImportExportModal({ onClose, onImportComplete }: Props) 
 
         {mode === 'export' ? (
           <div>
-            <p style={{ color: 'var(--text-secondary)', marginBottom: 16 }}>
+            <p className="import-export-description">
               Export all your shortcuts and categories as a JSON file.
             </p>
             <button className="primary" onClick={handleExport}>
@@ -110,7 +118,7 @@ export default function ImportExportModal({ onClose, onImportComplete }: Props) 
           </div>
         ) : (
           <div>
-            <p style={{ color: 'var(--text-secondary)', marginBottom: 16 }}>
+            <p className="import-export-description">
               Import shortcuts from a previously exported JSON file. Imported shortcuts will be added
               alongside existing ones.
             </p>
@@ -119,7 +127,7 @@ export default function ImportExportModal({ onClose, onImportComplete }: Props) 
               type="file"
               accept=".json"
               onChange={handleImport}
-              style={{ display: 'none' }}
+              className="hidden-file-input"
             />
             <button className="primary" onClick={() => fileInputRef.current?.click()}>
               Select File to Import
@@ -128,7 +136,7 @@ export default function ImportExportModal({ onClose, onImportComplete }: Props) 
         )}
 
         {status && (
-          <p style={{ marginTop: 16, color: status.includes('failed') ? 'var(--danger)' : 'var(--success)' }}>
+          <p className={`import-export-status ${status.includes('failed') ? 'import-export-status-error' : 'import-export-status-success'}`}>
             {status}
           </p>
         )}
@@ -138,7 +146,6 @@ export default function ImportExportModal({ onClose, onImportComplete }: Props) 
             Close
           </button>
         </div>
-      </div>
-    </div>
+    </Modal>
   );
 }

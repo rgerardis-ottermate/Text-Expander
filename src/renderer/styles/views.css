@@ -59,6 +59,20 @@
 }
 
 /* Settings panel */
+.settings-heading {
+  margin-bottom: 24px;
+}
+
+.settings-hint {
+  color: var(--text-secondary);
+  margin-top: 4px;
+  display: block;
+}
+
+.form-actions-start {
+  justify-content: flex-start;
+}
+
 .settings-grid {
   display: grid;
   gap: 20px;
@@ -66,6 +80,42 @@
 }
 
 /* History view */
+.history-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+.history-summary {
+  margin-bottom: 16px;
+  color: var(--text-secondary);
+}
+
+.history-expansion-cell {
+  max-width: 300px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.history-time-cell {
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.history-pagination {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.history-page-indicator {
+  color: var(--text-secondary);
+}
+
 .history-table {
   width: 100%;
   border-collapse: collapse;
