@@ -37,9 +37,10 @@ export interface AppSettings {
   maxNestingDepth: number;
   undoHotkey: string;
   launchOnStartup: boolean;
-  showTrayIcon: boolean;
   expansionDelay: number;
 }
+
+export const MAX_CONTENT_LENGTH = 10000;
 
 export const DEFAULT_SETTINGS: AppSettings = {
   prefix: ';;',
@@ -47,7 +48,6 @@ export const DEFAULT_SETTINGS: AppSettings = {
   maxNestingDepth: 10,
   undoHotkey: 'Ctrl+Shift+Z',
   launchOnStartup: false,
-  showTrayIcon: true,
   expansionDelay: 0,
 };
 
@@ -67,4 +67,5 @@ export type IpcChannel =
   | 'settings:get'
   | 'settings:update'
   | 'history:getAll'
-  | 'history:clear';
+  | 'history:clear'
+  | 'data:importBulk';

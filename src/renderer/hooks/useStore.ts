@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { Shortcut, Category, AppSettings } from '../../shared/types';
+import { Shortcut, Category, AppSettings, ExpansionRecord } from '../../shared/types';
 
 interface CrudApi<T, TCreate> {
   getAll: () => Promise<T[]>;
@@ -8,14 +8,20 @@ interface CrudApi<T, TCreate> {
   delete: (id: string) => Promise<boolean>;
 }
 
-function useCrudResource<T, TCreate>(api: CrudApi<T, TCreate>) {
+function useCrudResource<T, TCreate>(api: CrudApi<T, TCreate>, resourceName: string) {
   const [items, setItems] = useState<T[]>([]);
   const [loading, setLoading] = useState(true);
 
   const refresh = useCallback(async () => {
-    const data = await api.getAll();
-    setItems(data);
-    setLoading(false);
+    try {
+      const data = await api.getAll();
+      setItems(data);
+      setLoading(false);
+    } catch (err) {
+      console.error(`Failed to fetch ${resourceName}:`, err);
+      setLoading(false);
+      throw err;
+    }
   }, []);
 
   useEffect(() => {
@@ -23,24 +29,39 @@ function useCrudResource<T, TCreate>(api: CrudApi<T, TCreate>) {
   }, [refresh]);
 
   const create = async (data: TCreate) => {
-    const created = await api.create(data);
-    await refresh();
-    return created;
+    try {
+      const created = await api.create(data);
+      await refresh();
+      return created;
+    } catch (err) {
+      console.error(`Failed to create ${resourceName}:`, err);
+      throw err;
+    }
   };
 
   const update = async (id: string, data: Partial<T>) => {
-    const updated = await api.update(id, data);
-    await refresh();
-    return updated;
+    try {
+      const updated = await api.update(id, data);
+      await refresh();
+      return updated;
+    } catch (err) {
+      console.error(`Failed to update ${resourceName}:`, err);
+      throw err;
+    }
   };
 
-  const remove = async (id: string) => {
-    const deleted = await api.delete(id);
-    await refresh();
-    return deleted;
+  const deleteItem = async (id: string) => {
+    try {
+      const deleted = await api.delete(id);
+      await refresh();
+      return deleted;
+    } catch (err) {
+      console.error(`Failed to delete ${resourceName}:`, err);
+      throw err;
+    }
   };
 
-  return { items, loading, refresh, create, update, remove };
+  return { items, loading, refresh, create, update, deleteItem };
 }
 
 const shortcutsApi: CrudApi<Shortcut, Omit<Shortcut, 'id' | 'createdAt' | 'updatedAt'>> = {
@@ -58,12 +79,12 @@ const categoriesApi: CrudApi<Category, Omit<Category, 'id'>> = {
 };
 
 export function useShortcuts() {
-  const { items: shortcuts, ...rest } = useCrudResource(shortcutsApi);
+  const { items: shortcuts, ...rest } = useCrudResource(shortcutsApi, 'shortcut');
   return { shortcuts, ...rest };
 }
 
 export function useCategories() {
-  const { items: categories, ...rest } = useCrudResource(categoriesApi);
+  const { items: categories, ...rest } = useCrudResource(categoriesApi, 'category');
   return { categories, ...rest };
 }
 
@@ -72,9 +93,15 @@ export function useSettings() {
   const [loading, setLoading] = useState(true);
 
   const refresh = useCallback(async () => {
-    const data = await window.electronAPI.getSettings();
-    setSettings(data);
-    setLoading(false);
+    try {
+      const data = await window.electronAPI.getSettings();
+      setSettings(data);
+      setLoading(false);
+    } catch (err) {
+      console.error('Failed to fetch settings:', err);
+      setLoading(false);
+      throw err;
+    }
   }, []);
 
   useEffect(() => {
@@ -82,10 +109,48 @@ export function useSettings() {
   }, [refresh]);
 
   const update = async (data: Partial<AppSettings>) => {
-    const updated = await window.electronAPI.updateSettings(data);
-    setSettings(updated);
-    return updated;
+    try {
+      const updated = await window.electronAPI.updateSettings(data);
+      setSettings(updated);
+      return updated;
+    } catch (err) {
+      console.error('Failed to update settings:', err);
+      throw err;
+    }
   };
 
   return { settings, loading, refresh, update };
+}
+
+export function useHistory() {
+  const [history, setHistory] = useState<ExpansionRecord[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const refresh = useCallback(async () => {
+    try {
+      const data = await window.electronAPI.getHistory();
+      setHistory([...data].reverse());
+      setLoading(false);
+    } catch (err) {
+      console.error('Failed to fetch history:', err);
+      setLoading(false);
+      throw err;
+    }
+  }, []);
+
+  useEffect(() => {
+    refresh();
+  }, [refresh]);
+
+  const clear = async () => {
+    try {
+      await window.electronAPI.clearHistory();
+      setHistory([]);
+    } catch (err) {
+      console.error('Failed to clear history:', err);
+      throw err;
+    }
+  };
+
+  return { history, loading, refresh, clear };
 }

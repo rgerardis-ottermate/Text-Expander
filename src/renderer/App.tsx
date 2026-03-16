@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import CategorySidebar from './components/CategorySidebar';
 import ShortcutList from './components/ShortcutList';
 import ShortcutEditor from './components/ShortcutEditor';
@@ -17,8 +17,8 @@ interface FormFieldRequest {
 }
 
 export default function App() {
-  const { shortcuts, create, update, remove, refresh: refreshShortcuts } = useShortcuts();
-  const { categories, create: createCategory, update: updateCategory, remove: removeCategory } = useCategories();
+  const { shortcuts, create, update, deleteItem, refresh: refreshShortcuts } = useShortcuts();
+  const { categories, create: createCategory, update: updateCategory, deleteItem: deleteCategory } = useCategories();
   const { settings, update: updateSettings } = useSettings();
 
   const [view, setView] = useState<View>('shortcuts');
@@ -37,14 +37,17 @@ export default function App() {
     return cleanup;
   }, []);
 
-  const filteredShortcuts = shortcuts.filter((s) => {
-    const matchesCategory = selectedCategoryId === null || s.categoryId === selectedCategoryId;
-    const matchesSearch =
-      searchQuery === '' ||
-      s.trigger.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      s.expansion.toLowerCase().includes(searchQuery.toLowerCase());
-    return matchesCategory && matchesSearch;
-  });
+  const filteredShortcuts = useMemo(() => {
+    const query = searchQuery.toLowerCase();
+    return shortcuts.filter((s) => {
+      const matchesCategory = selectedCategoryId === null || s.categoryId === selectedCategoryId;
+      const matchesSearch =
+        query === '' ||
+        s.trigger.toLowerCase().includes(query) ||
+        s.expansion.toLowerCase().includes(query);
+      return matchesCategory && matchesSearch;
+    });
+  }, [shortcuts, searchQuery, selectedCategoryId]);
 
   const handleCreateShortcut = () => {
     setEditingShortcut(null);
@@ -67,7 +70,7 @@ export default function App() {
   };
 
   const handleDeleteShortcut = async (id: string) => {
-    await remove(id);
+    await deleteItem(id);
   };
 
   const handleFormFieldSubmit = (values: Record<string, string>) => {
@@ -91,7 +94,7 @@ export default function App() {
         onSelectView={setView}
         onCreateCategory={createCategory}
         onUpdateCategory={updateCategory}
-        onDeleteCategory={removeCategory}
+        onDeleteCategory={deleteCategory}
         onImportExport={() => setShowImportExport(true)}
       />
 

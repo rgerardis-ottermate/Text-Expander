@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Shortcut, Category, AppSettings, FormField } from '../../shared/types';
+import Modal from './Modal';
 
 interface Props {
   shortcut: Shortcut | null;
@@ -53,8 +54,7 @@ export default function ShortcutEditor({ shortcut, categories, settings, onSave,
   };
 
   return (
-    <div className="modal-overlay" onClick={onCancel}>
-      <div className="modal" onClick={(e) => e.stopPropagation()}>
+    <Modal onClose={onCancel}>
         <h2>{shortcut ? 'Edit Shortcut' : 'New Shortcut'}</h2>
         <form onSubmit={handleSubmit}>
           <div className="form-row">
@@ -180,7 +180,6 @@ export default function ShortcutEditor({ shortcut, categories, settings, onSave,
             </button>
           </div>
         </form>
-      </div>
-    </div>
+    </Modal>
   );
 }

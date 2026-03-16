@@ -3,7 +3,7 @@ import type { Configuration } from 'webpack';
 import { plugins } from './webpack.plugins';
 
 export const rendererConfig: Configuration = {
-  devtool: 'source-map',
+  devtool: process.env.NODE_ENV === 'development' ? 'source-map' : false,
   module: {
     rules: [
       {

@@ -1,5 +1,6 @@
 import { useState, useRef } from 'react';
 import { Shortcut, Category } from '../../shared/types';
+import Modal from './Modal';
 
 interface Props {
   onClose: () => void;
@@ -50,29 +51,33 @@ export default function ImportExportModal({ onClose, onImportComplete }: Props) 
 
     try {
       const text = await file.text();
-      const data: ExportData = JSON.parse(text);
+      const data = JSON.parse(text);
 
       if (data.version !== 1) {
         setStatus('Unsupported file version');
         return;
       }
 
-      // Import categories first
-      for (const category of data.categories) {
-        const { id, ...rest } = category;
-        await window.electronAPI.createCategory(rest);
+      if (!Array.isArray(data.categories) || !Array.isArray(data.shortcuts)) {
+        setStatus('Invalid import file: missing categories or shortcuts arrays');
+        return;
       }
 
-      // Import shortcuts (without category references since IDs change)
-      for (const shortcut of data.shortcuts) {
-        const { id, createdAt, updatedAt, categoryId, ...rest } = shortcut;
-        await window.electronAPI.createShortcut({
-          ...rest,
-          categoryId: null,
-        });
+      if (data.categories.length > 100) {
+        setStatus('Too many categories: maximum 100 allowed');
+        return;
+      }
+      if (data.shortcuts.length > 500) {
+        setStatus('Too many shortcuts: maximum 500 allowed');
+        return;
       }
 
-      setStatus(`Imported ${data.shortcuts.length} shortcuts and ${data.categories.length} categories!`);
+      const result = await window.electronAPI.importBulk({
+        categories: data.categories,
+        shortcuts: data.shortcuts,
+      });
+
+      setStatus(`Imported ${result.categoryCount} categories and ${result.shortcutCount} shortcuts!`);
       onImportComplete();
     } catch (error) {
       setStatus('Import failed: ' + (error as Error).message);
@@ -80,8 +85,7 @@ export default function ImportExportModal({ onClose, onImportComplete }: Props) 
   };
 
   return (
-    <div className="modal-overlay" onClick={onClose}>
-      <div className="modal" onClick={(e) => e.stopPropagation()}>
+    <Modal onClose={onClose}>
         <h2>Import / Export</h2>
 
         <div style={{ display: 'flex', gap: 12, marginBottom: 20 }}>
@@ -138,7 +142,6 @@ export default function ImportExportModal({ onClose, onImportComplete }: Props) 
             Close
           </button>
         </div>
-      </div>
-    </div>
+    </Modal>
   );
 }

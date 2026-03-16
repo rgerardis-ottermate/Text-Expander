@@ -1,23 +1,19 @@
-import { useState, useEffect } from 'react';
-import { ExpansionRecord } from '../../shared/types';
+import { useState, useMemo } from 'react';
+import { useHistory } from '../hooks/useStore';
+
+const PAGE_SIZE = 50;
 
 export default function HistoryView() {
-  const [history, setHistory] = useState<ExpansionRecord[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { history, loading, clear } = useHistory();
+  const [page, setPage] = useState(0);
 
-  const loadHistory = async () => {
-    const data = await window.electronAPI.getHistory();
-    setHistory([...data].reverse());
-    setLoading(false);
-  };
-
-  useEffect(() => {
-    loadHistory();
-  }, []);
+  const totalPages = useMemo(() => Math.max(1, Math.ceil(history.length / PAGE_SIZE)), [history.length]);
+  const pagedHistory = useMemo(() => history.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE), [history, page]);
 
   const handleClear = async () => {
-    await window.electronAPI.clearHistory();
-    setHistory([]);
+    if (!confirm('Clear all expansion history? This cannot be undone.')) return;
+    await clear();
+    setPage(0);
   };
 
   if (loading) {
@@ -54,8 +50,8 @@ export default function HistoryView() {
               </tr>
             </thead>
             <tbody>
-              {history.map((record, index) => (
-                <tr key={index}>
+              {pagedHistory.map((record, index) => (
+                <tr key={page * PAGE_SIZE + index}>
                   <td className="trigger-cell">{record.trigger}</td>
                   <td style={{ maxWidth: 300, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                     {record.expandedText}
@@ -67,6 +63,27 @@ export default function HistoryView() {
               ))}
             </tbody>
           </table>
+          {totalPages > 1 && (
+            <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 16, marginTop: 16 }}>
+              <button
+                className="secondary"
+                disabled={page === 0}
+                onClick={() => setPage((p) => p - 1)}
+              >
+                Previous
+              </button>
+              <span style={{ color: 'var(--text-secondary)' }}>
+                Page {page + 1} of {totalPages}
+              </span>
+              <button
+                className="secondary"
+                disabled={page >= totalPages - 1}
+                onClick={() => setPage((p) => p + 1)}
+              >
+                Next
+              </button>
+            </div>
+          )}
         </>
       )}
     </div>

@@ -11,6 +11,13 @@ let enabled = true;
 let mainWindow: BrowserWindow | null = null;
 let suppressNextKeystroke = false;
 
+// Buffer inactivity clear timer (SEC-005)
+const BUFFER_CLEAR_INACTIVITY_MS = 5000;
+let bufferClearTimer: NodeJS.Timeout | null = null;
+
+// Suppression timeout constant (SEC-014)
+const SUPPRESSION_TIMEOUT_MS = 200;
+
 // Map uiohook keycodes to characters
 const KEYCODE_TO_CHAR: Record<number, string> = {
   [UiohookKey.A]: 'a', [UiohookKey.B]: 'b', [UiohookKey.C]: 'c',
@@ -73,16 +80,21 @@ export function setEnabled(value: boolean): void {
   enabled = value;
 }
 
-export function isEnabled(): boolean {
-  return enabled;
-}
-
-export function clearBuffer(): void {
-  keyBuffer = '';
-}
-
 export function setMainWindow(window: BrowserWindow | null): void {
   mainWindow = window;
+}
+
+function resetBufferClearTimer(): void {
+  if (bufferClearTimer) {
+    clearTimeout(bufferClearTimer);
+  }
+  bufferClearTimer = setTimeout(() => {
+    if (keyBuffer.length > 0) {
+      keyBuffer = '';
+      console.debug('Buffer cleared due to inactivity');
+    }
+    bufferClearTimer = null;
+  }, BUFFER_CLEAR_INACTIVITY_MS);
 }
 
 function keycodeToChar(keycode: number, shiftKey: boolean): string | null {
@@ -125,10 +137,14 @@ function isDelimiterKeycode(keycode: number, shiftKey: boolean): boolean {
 
 function handleKeyDown(event: UiohookKeyboardEvent): void {
   if (!enabled || suppressNextKeystroke) {
+    if (suppressNextKeystroke) {
+      console.debug('Suppression active, keystroke skipped');
+    }
     return;
   }
 
-  // Ignore if Ctrl or Alt is held (shortcuts, not typing)
+  resetBufferClearTimer();
+
   if (event.ctrlKey || event.altKey || event.metaKey) {
     keyBuffer = '';
     return;
@@ -136,31 +152,28 @@ function handleKeyDown(event: UiohookKeyboardEvent): void {
 
   const keycode = event.keycode;
 
-  // Handle backspace
   if (keycode === UiohookKey.Backspace) {
     keyBuffer = keyBuffer.slice(0, -1);
     return;
   }
 
-  // Reset buffer on navigation keys
   if (RESET_KEYCODES.has(keycode)) {
     keyBuffer = '';
+    console.debug('Buffer cleared due to navigation key');
     return;
   }
 
-  // Check if this is a delimiter
   const isDelimiter = isDelimiterKeycode(keycode, event.shiftKey);
 
   if (isDelimiter) {
-    // Check for a matching shortcut
     const shortcuts = getAllShortcuts();
     const settings = getSettings();
     const match = findMatchingShortcut(keyBuffer, shortcuts, settings);
 
     if (match) {
       const { shortcut, matchedTrigger } = match;
+      console.debug('Shortcut matched:', matchedTrigger);
 
-      // Form field shortcuts
       if (shortcut.formFields && shortcut.formFields.length > 0) {
         if (mainWindow) {
           mainWindow.webContents.send('formField:request', {
@@ -170,8 +183,9 @@ function handleKeyDown(event: UiohookKeyboardEvent): void {
         }
         // Delete the trigger + delimiter, then wait for form response
         suppressNextKeystroke = true;
-        setTimeout(() => { suppressNextKeystroke = false; }, 100);
-        replaceText('', matchedTrigger.length + 1);
+        setTimeout(() => { suppressNextKeystroke = false; }, SUPPRESSION_TIMEOUT_MS);
+        replaceText('', matchedTrigger.length + 1)
+          .catch(err => console.error('Text replacement failed:', err));
         keyBuffer = '';
         return;
       }
@@ -182,11 +196,14 @@ function handleKeyDown(event: UiohookKeyboardEvent): void {
         expandedText = matchCase(matchedTrigger, expandedText);
       }
 
-      // Record in history
+      // Record in history — redact clipboard content for privacy
+      const historyExpandedText = /\{\{clipboard\}\}/i.test(shortcut.expansion)
+        ? '[contains clipboard content]'
+        : expandedText;
       addHistoryRecord({
         shortcutId: shortcut.id,
         trigger: matchedTrigger,
-        expandedText,
+        expandedText: historyExpandedText,
         timestamp: new Date().toISOString(),
       });
 
@@ -199,15 +216,15 @@ function handleKeyDown(event: UiohookKeyboardEvent): void {
 
       // Suppress our own keystrokes from being captured
       suppressNextKeystroke = true;
-      setTimeout(() => { suppressNextKeystroke = false; }, 200);
+      setTimeout(() => { suppressNextKeystroke = false; }, SUPPRESSION_TIMEOUT_MS);
 
       // Replace: delete trigger + delimiter, paste expansion
-      replaceText(expandedText, matchedTrigger.length + 1);
+      replaceText(expandedText, matchedTrigger.length + 1, settings.expansionDelay || undefined)
+        .catch(err => console.error('Text replacement failed:', err));
       keyBuffer = '';
       return;
     }
 
-    // No match found — add delimiter char to buffer or reset
     const char = keycodeToChar(keycode, event.shiftKey);
     if (char === ' ' || keycode === UiohookKey.Enter) {
       keyBuffer = '';
@@ -215,12 +232,10 @@ function handleKeyDown(event: UiohookKeyboardEvent): void {
       appendToBuffer(keycodeToChar(keycode, event.shiftKey));
     }
   } else {
-    // Regular character — add to buffer
     appendToBuffer(keycodeToChar(keycode, event.shiftKey));
   }
 }
 
-// Undo state
 let lastExpansion: { originalTrigger: string; expandedText: string; backspaceCount: number } | null = null;
 
 function setLastExpansion(state: typeof lastExpansion): void {
@@ -230,7 +245,8 @@ function setLastExpansion(state: typeof lastExpansion): void {
 export function undoLastExpansion(): void {
   if (!lastExpansion) return;
   // Delete the expansion and type back the original trigger
-  replaceText(lastExpansion.originalTrigger, lastExpansion.backspaceCount);
+  replaceText(lastExpansion.originalTrigger, lastExpansion.backspaceCount)
+    .catch(err => console.error('Text replacement failed:', err));
   lastExpansion = null;
 }
 
@@ -241,6 +257,10 @@ export function startKeyboardListener(): void {
 }
 
 export function stopKeyboardListener(): void {
+  if (bufferClearTimer) {
+    clearTimeout(bufferClearTimer);
+    bufferClearTimer = null;
+  }
   uIOhook.stop();
   console.log('Global keyboard listener stopped');
 }

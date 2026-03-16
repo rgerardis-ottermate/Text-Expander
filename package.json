@@ -53,12 +53,12 @@
     "@tootallnate/once": ">=3.0.1"
   },
   "dependencies": {
-    "dayjs": "^1.11.20",
-    "electron-squirrel-startup": "^1.0.1",
-    "electron-store": "^8.2.0",
-    "react": "^19.2.4",
-    "react-dom": "^19.2.4",
-    "uiohook-napi": "^1.5.4",
-    "uuid": "^13.0.0"
+    "dayjs": "1.11.20",
+    "electron-squirrel-startup": "1.0.1",
+    "electron-store": "8.2.0",
+    "react": "19.2.4",
+    "react-dom": "19.2.4",
+    "uiohook-napi": "1.5.4",
+    "uuid": "13.0.0"
   }
 }

@@ -12,8 +12,14 @@ import {
   updateSettings,
   getAllHistory,
   clearHistory,
+  bulkImportData,
+  BulkImportCategory,
+  BulkImportShortcut,
 } from './store';
-import { Shortcut, Category, AppSettings } from '../shared/types';
+import { Shortcut, Category, AppSettings, FormField, MAX_CONTENT_LENGTH } from '../shared/types';
+
+const MAX_IMPORT_CATEGORIES = 100;
+const MAX_IMPORT_SHORTCUTS = 500;
 
 let mainWindowRef: BrowserWindow | null = null;
 
@@ -24,25 +30,47 @@ export function setMainWindowRef(win: BrowserWindow | null): void {
 function isValidSender(event: IpcMainInvokeEvent): boolean {
   return event.sender === mainWindowRef?.webContents;
 }
-
-const MAX_STRING_LENGTH = 10000;
 const MAX_TRIGGER_LENGTH = 200;
 const VALID_HOTKEY_PATTERN = /^(Ctrl|Alt|Shift|Meta|Super|Command|Cmd)(\+(Ctrl|Alt|Shift|Meta|Super|Command|Cmd))*\+[A-Za-z0-9]$/;
+const VALID_COLOR_PATTERN = /^#[0-9a-fA-F]{3,8}$/;
 
 function isString(val: unknown): val is string {
   return typeof val === 'string';
 }
 
-function validateShortcutData(data: unknown): Omit<Shortcut, 'id' | 'createdAt' | 'updatedAt'> {
+export function assertObject(data: unknown, label: string): Record<string, unknown> {
   if (!data || typeof data !== 'object') {
-    throw new Error('Invalid shortcut data');
+    throw new Error(`Invalid ${label} data`);
   }
-  const d = data as Record<string, unknown>;
+  return data as Record<string, unknown>;
+}
+
+function validateFormFields(raw: unknown): FormField[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const result: FormField[] = [];
+  for (const f of raw) {
+    if (!f || typeof f !== 'object') continue;
+    const obj = f as Record<string, unknown>;
+    if (!isString(obj.name) || obj.name.length === 0 || obj.name.length > 100) continue;
+    if (!isString(obj.label) || obj.label.length === 0 || obj.label.length > 200) continue;
+    const field: FormField = { name: obj.name, label: obj.label };
+    if (obj.defaultValue !== undefined) {
+      if (isString(obj.defaultValue) && obj.defaultValue.length <= MAX_CONTENT_LENGTH) {
+        field.defaultValue = obj.defaultValue;
+      }
+    }
+    result.push(field);
+  }
+  return result.length > 0 ? result : undefined;
+}
+
+function validateShortcutData(data: unknown): Omit<Shortcut, 'id' | 'createdAt' | 'updatedAt'> {
+  const d = assertObject(data, 'shortcut');
 
   if (!isString(d.trigger) || d.trigger.length === 0 || d.trigger.length > MAX_TRIGGER_LENGTH) {
     throw new Error('Invalid trigger');
   }
-  if (!isString(d.expansion) || d.expansion.length > MAX_STRING_LENGTH) {
+  if (!isString(d.expansion) || d.expansion.length > MAX_CONTENT_LENGTH) {
     throw new Error('Invalid expansion');
   }
 
@@ -52,17 +80,12 @@ function validateShortcutData(data: unknown): Omit<Shortcut, 'id' | 'createdAt' 
     categoryId: isString(d.categoryId) ? d.categoryId : null,
     requiresPrefix: typeof d.requiresPrefix === 'boolean' ? d.requiresPrefix : true,
     caseSensitive: typeof d.caseSensitive === 'boolean' ? d.caseSensitive : false,
-    formFields: Array.isArray(d.formFields) ? d.formFields.filter(
-      (f: unknown) => f && typeof f === 'object' && isString((f as Record<string, unknown>).name) && isString((f as Record<string, unknown>).label)
-    ) : undefined,
+    formFields: validateFormFields(d.formFields),
   };
 }
 
 function validateShortcutUpdate(data: unknown): Partial<Omit<Shortcut, 'id' | 'createdAt' | 'updatedAt'>> {
-  if (!data || typeof data !== 'object') {
-    throw new Error('Invalid update data');
-  }
-  const d = data as Record<string, unknown>;
+  const d = assertObject(data, 'update');
   const result: Record<string, unknown> = {};
 
   // Only allow safe fields through
@@ -73,7 +96,7 @@ function validateShortcutUpdate(data: unknown): Partial<Omit<Shortcut, 'id' | 'c
     result.trigger = d.trigger;
   }
   if (d.expansion !== undefined) {
-    if (!isString(d.expansion) || d.expansion.length > MAX_STRING_LENGTH) {
+    if (!isString(d.expansion) || d.expansion.length > MAX_CONTENT_LENGTH) {
       throw new Error('Invalid expansion');
     }
     result.expansion = d.expansion;
@@ -88,34 +111,34 @@ function validateShortcutUpdate(data: unknown): Partial<Omit<Shortcut, 'id' | 'c
     result.caseSensitive = Boolean(d.caseSensitive);
   }
   if (d.formFields !== undefined) {
-    result.formFields = Array.isArray(d.formFields) ? d.formFields.filter(
-      (f: unknown) => f && typeof f === 'object' && isString((f as Record<string, unknown>).name) && isString((f as Record<string, unknown>).label)
-    ) : undefined;
+    result.formFields = validateFormFields(d.formFields);
   }
 
   return result as Partial<Omit<Shortcut, 'id' | 'createdAt' | 'updatedAt'>>;
 }
 
-function validateCategoryData(data: unknown): Omit<Category, 'id'> {
-  if (!data || typeof data !== 'object') {
-    throw new Error('Invalid category data');
+function validateColor(color: unknown): string | undefined {
+  if (!isString(color)) return undefined;
+  if (!VALID_COLOR_PATTERN.test(color)) {
+    throw new Error('Invalid color format');
   }
-  const d = data as Record<string, unknown>;
+  return color;
+}
+
+function validateCategoryData(data: unknown): Omit<Category, 'id'> {
+  const d = assertObject(data, 'category');
   if (!isString(d.name) || d.name.length === 0 || d.name.length > 200) {
     throw new Error('Invalid category name');
   }
   return {
     name: d.name,
-    color: isString(d.color) ? d.color : undefined,
+    color: validateColor(d.color),
     parentId: isString(d.parentId) ? d.parentId : null,
   };
 }
 
 function validateCategoryUpdate(data: unknown): Partial<Omit<Category, 'id'>> {
-  if (!data || typeof data !== 'object') {
-    throw new Error('Invalid update data');
-  }
-  const d = data as Record<string, unknown>;
+  const d = assertObject(data, 'update');
   const result: Record<string, unknown> = {};
 
   if (d.name !== undefined) {
@@ -125,7 +148,7 @@ function validateCategoryUpdate(data: unknown): Partial<Omit<Category, 'id'>> {
     result.name = d.name;
   }
   if (d.color !== undefined) {
-    result.color = isString(d.color) ? d.color : undefined;
+    result.color = validateColor(d.color);
   }
   if (d.parentId !== undefined) {
     result.parentId = isString(d.parentId) ? d.parentId : null;
@@ -135,10 +158,7 @@ function validateCategoryUpdate(data: unknown): Partial<Omit<Category, 'id'>> {
 }
 
 function validateSettingsUpdate(data: unknown): Partial<AppSettings> {
-  if (!data || typeof data !== 'object') {
-    throw new Error('Invalid settings data');
-  }
-  const d = data as Record<string, unknown>;
+  const d = assertObject(data, 'settings');
   const result: Record<string, unknown> = {};
 
   if (d.prefix !== undefined) {
@@ -168,9 +188,6 @@ function validateSettingsUpdate(data: unknown): Partial<AppSettings> {
   }
   if (d.launchOnStartup !== undefined) {
     result.launchOnStartup = Boolean(d.launchOnStartup);
-  }
-  if (d.showTrayIcon !== undefined) {
-    result.showTrayIcon = Boolean(d.showTrayIcon);
   }
   if (d.expansionDelay !== undefined) {
     const delay = Number(d.expansionDelay);
@@ -245,5 +262,42 @@ export function registerIpcHandlers(): void {
   ipcMain.handle('history:clear', (event) => {
     if (!isValidSender(event)) return;
     return clearHistory();
+  });
+
+  // Bulk import
+  ipcMain.handle('data:importBulk', (event, data: unknown) => {
+    if (!isValidSender(event)) return;
+    const d = assertObject(data, 'import');
+
+    if (!Array.isArray(d.categories) || !Array.isArray(d.shortcuts)) {
+      throw new Error('Invalid import data: categories and shortcuts must be arrays');
+    }
+
+    if (d.categories.length > MAX_IMPORT_CATEGORIES) {
+      throw new Error(`Too many categories: max ${MAX_IMPORT_CATEGORIES}`);
+    }
+    if (d.shortcuts.length > MAX_IMPORT_SHORTCUTS) {
+      throw new Error(`Too many shortcuts: max ${MAX_IMPORT_SHORTCUTS}`);
+    }
+
+    // Validate and build category list with old IDs for mapping
+    const validatedCategories: BulkImportCategory[] = [];
+    for (const raw of d.categories) {
+      const cat = assertObject(raw, 'category');
+      const oldId = isString(cat.id) ? cat.id : '';
+      const validated = validateCategoryData(raw);
+      validatedCategories.push({ ...validated, oldId });
+    }
+
+    // Validate shortcuts, preserving original categoryId for mapping
+    const validatedShortcuts: BulkImportShortcut[] = [];
+    for (const raw of d.shortcuts) {
+      const obj = assertObject(raw, 'shortcut');
+      const originalCategoryId = isString(obj.categoryId) ? obj.categoryId : null;
+      const validated = validateShortcutData(raw);
+      validatedShortcuts.push({ ...validated, categoryId: originalCategoryId });
+    }
+
+    return bulkImportData(validatedCategories, validatedShortcuts);
   });
 }
