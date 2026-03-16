@@ -16,7 +16,7 @@ interface CrudApi<T, TCreate> {
   delete: (id: string) => Promise<boolean>;
 }
 
-function useCrudResource<T, TCreate>(
+function useCrudResource<T extends { id: string }, TCreate>(
   api: CrudApi<T, TCreate>,
   resourceName: string,
   itemValidator: (v: unknown) => v is T,
@@ -47,10 +47,11 @@ function useCrudResource<T, TCreate>(
       if (!validated) {
         throw new Error(`IPC returned invalid ${resourceName} from create`);
       }
-      await refresh();
+      setItems(prev => [...prev, validated]);
       return validated;
     } catch (err) {
       console.error(`Failed to create ${resourceName}:`, err);
+      await refresh().catch(() => {});
       throw err;
     }
   };
@@ -59,10 +60,13 @@ function useCrudResource<T, TCreate>(
     try {
       const updated = await api.update(id, data);
       const validated = validateSingleOrNull(updated, itemValidator, resourceName);
-      await refresh();
+      if (validated) {
+        setItems(prev => prev.map(item => item.id === id ? validated : item));
+      }
       return validated;
     } catch (err) {
       console.error(`Failed to update ${resourceName}:`, err);
+      await refresh().catch(() => {});
       throw err;
     }
   };
@@ -70,10 +74,13 @@ function useCrudResource<T, TCreate>(
   const deleteItem = async (id: string) => {
     try {
       const deleted = await api.delete(id);
-      await refresh();
+      if (deleted) {
+        setItems(prev => prev.filter(item => item.id !== id));
+      }
       return deleted;
     } catch (err) {
       console.error(`Failed to delete ${resourceName}:`, err);
+      await refresh().catch(() => {});
       throw err;
     }
   };
