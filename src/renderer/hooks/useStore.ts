@@ -8,7 +8,7 @@ interface CrudApi<T, TCreate> {
   delete: (id: string) => Promise<boolean>;
 }
 
-function useCrudResource<T, TCreate>(api: CrudApi<T, TCreate>, resourceName: string) {
+function useCrudResource<T extends { id: string }, TCreate>(api: CrudApi<T, TCreate>, resourceName: string) {
   const [items, setItems] = useState<T[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -31,10 +31,11 @@ function useCrudResource<T, TCreate>(api: CrudApi<T, TCreate>, resourceName: str
   const create = async (data: TCreate) => {
     try {
       const created = await api.create(data);
-      await refresh();
+      setItems(prev => [...prev, created]);
       return created;
     } catch (err) {
       console.error(`Failed to create ${resourceName}:`, err);
+      await refresh().catch(() => {});
       throw err;
     }
   };
@@ -42,10 +43,13 @@ function useCrudResource<T, TCreate>(api: CrudApi<T, TCreate>, resourceName: str
   const update = async (id: string, data: Partial<T>) => {
     try {
       const updated = await api.update(id, data);
-      await refresh();
+      if (updated) {
+        setItems(prev => prev.map(item => item.id === id ? updated : item));
+      }
       return updated;
     } catch (err) {
       console.error(`Failed to update ${resourceName}:`, err);
+      await refresh().catch(() => {});
       throw err;
     }
   };
@@ -53,10 +57,13 @@ function useCrudResource<T, TCreate>(api: CrudApi<T, TCreate>, resourceName: str
   const deleteItem = async (id: string) => {
     try {
       const deleted = await api.delete(id);
-      await refresh();
+      if (deleted) {
+        setItems(prev => prev.filter(item => item.id !== id));
+      }
       return deleted;
     } catch (err) {
       console.error(`Failed to delete ${resourceName}:`, err);
+      await refresh().catch(() => {});
       throw err;
     }
   };
