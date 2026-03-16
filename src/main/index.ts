@@ -1,5 +1,5 @@
 import { app, BrowserWindow, globalShortcut, ipcMain, session } from 'electron';
-import { registerIpcHandlers, assertObject } from './ipc-handlers';
+import { registerIpcHandlers, assertObject, setMainWindowRef } from './ipc-handlers';
 import { createTray, destroyTray } from './tray';
 import {
   startKeyboardListener,
@@ -11,12 +11,31 @@ import {
 import { getSettings, getAllShortcuts, flushHistory } from './store';
 import { resolveExpansion, resolveFormFields } from './expansion-engine';
 import { replaceText } from './text-replacer';
+import * as path from 'path';
+import { spawn } from 'child_process';
 
 declare const MAIN_WINDOW_WEBPACK_ENTRY: string;
 declare const MAIN_WINDOW_PRELOAD_WEBPACK_ENTRY: string;
 
-if (require('electron-squirrel-startup')) {
-  app.quit();
+// Handle Squirrel.Windows installer events (inlined from electron-squirrel-startup).
+// During install/update/uninstall, Squirrel passes a command-line flag and the app
+// should create/remove shortcuts via Update.exe, then quit immediately.
+if (process.platform === 'win32') {
+  const squirrelCommand = process.argv[1];
+  const target = path.basename(process.execPath);
+  const updateExe = path.resolve(path.dirname(process.execPath), '..', 'Update.exe');
+
+  const spawnUpdate = (args: string[]): void => {
+    spawn(updateExe, args, { detached: true }).on('close', () => app.quit());
+  };
+
+  if (squirrelCommand === '--squirrel-install' || squirrelCommand === '--squirrel-updated') {
+    spawnUpdate([`--createShortcut=${target}`]);
+  } else if (squirrelCommand === '--squirrel-uninstall') {
+    spawnUpdate([`--removeShortcut=${target}`]);
+  } else if (squirrelCommand === '--squirrel-obsolete') {
+    app.quit();
+  }
 }
 
 let mainWindow: BrowserWindow | null = null;
@@ -48,6 +67,7 @@ const createWindow = (): void => {
   });
 
   setMainWindow(mainWindow);
+  setMainWindowRef(mainWindow);
 };
 
 function registerUndoHotkey(): void {
@@ -73,7 +93,9 @@ function setupLaunchOnStartup(): void {
 
 // Handle form field responses from renderer
 function setupFormFieldHandler(): void {
-  ipcMain.on('formField:response', (_event, data: unknown) => {
+  ipcMain.on('formField:response', (event, data: unknown) => {
+    // Validate sender
+    if (event.sender !== mainWindow?.webContents) return;
     // Validate incoming data
     let d: Record<string, unknown>;
     try {
@@ -156,7 +178,8 @@ app.on('before-quit', () => {
 });
 
 // Re-register hotkey and update startup settings when settings change
-ipcMain.on('settings:changed', () => {
+ipcMain.on('settings:changed', (event) => {
+  if (event.sender !== mainWindow?.webContents) return;
   globalShortcut.unregisterAll();
   registerUndoHotkey();
   setupLaunchOnStartup();

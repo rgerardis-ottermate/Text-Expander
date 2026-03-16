@@ -32,13 +32,13 @@ export default function HistoryView() {
       </div>
 
       {history.length === 0 ? (
-        <div className="empty-state empty-state--compact">
+        <div className="empty-state empty-state-inline">
           <h2>No history yet</h2>
           <p>Expansions will appear here as you use your shortcuts.</p>
         </div>
       ) : (
         <>
-          <div className="history-total">
+          <div className="history-summary">
             Total expansions: {history.length}
           </div>
           <table className="history-table">
@@ -53,10 +53,10 @@ export default function HistoryView() {
               {pagedHistory.map((record, index) => (
                 <tr key={page * PAGE_SIZE + index}>
                   <td className="trigger-cell">{record.trigger}</td>
-                  <td className="expanded-text-cell">
+                  <td className="history-expansion-cell">
                     {record.expandedText}
                   </td>
-                  <td className="time-cell">
+                  <td className="history-time-cell">
                     {new Date(record.timestamp).toLocaleString()}
                   </td>
                 </tr>
@@ -64,7 +64,7 @@ export default function HistoryView() {
             </tbody>
           </table>
           {totalPages > 1 && (
-            <div className="pagination">
+            <div className="history-pagination">
               <button
                 className="secondary"
                 disabled={page === 0}
@@ -72,7 +72,7 @@ export default function HistoryView() {
               >
                 Previous
               </button>
-              <span className="pagination-info">
+              <span className="history-page-indicator">
                 Page {page + 1} of {totalPages}
               </span>
               <button

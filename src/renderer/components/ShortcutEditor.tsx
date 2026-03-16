@@ -103,7 +103,7 @@ export default function ShortcutEditor({ shortcut, categories, settings, onSave,
                   checked={requiresPrefix}
                   onChange={(e) => setRequiresPrefix(e.target.checked)}
                 />
-                <label htmlFor="requiresPrefix" className="checkbox-label--inline">
+                <label htmlFor="requiresPrefix" className="checkbox-label-inline">
                   Requires prefix ({settings?.prefix ?? ';;'})
                 </label>
               </div>
@@ -116,23 +116,23 @@ export default function ShortcutEditor({ shortcut, categories, settings, onSave,
                   checked={caseSensitive}
                   onChange={(e) => setCaseSensitive(e.target.checked)}
                 />
-                <label htmlFor="caseSensitive" className="checkbox-label--inline">
+                <label htmlFor="caseSensitive" className="checkbox-label-inline">
                   Case sensitive
                 </label>
               </div>
             </div>
           </div>
 
-          <div className="form-group form-group--top-spacing">
+          <div className="form-group form-group-spaced">
             <label>
               Form Fields{' '}
-              <span className="form-fields-hint">
+              <span className="form-field-hint">
                 (use {'{{fieldName}}'} in expansion)
               </span>
             </label>
             {formFields.map((field, index) => (
-              <div key={index} className="form-row form-row--compact">
-                <div className="form-group form-group--no-margin">
+              <div key={index} className="form-row form-field-row">
+                <div className="form-group form-group-compact">
                   <input
                     type="text"
                     placeholder="Field name"
@@ -140,7 +140,7 @@ export default function ShortcutEditor({ shortcut, categories, settings, onSave,
                     onChange={(e) => handleUpdateFormField(index, { name: e.target.value })}
                   />
                 </div>
-                <div className="form-group form-group--no-margin">
+                <div className="form-group form-group-compact">
                   <input
                     type="text"
                     placeholder="Display label"
@@ -148,7 +148,7 @@ export default function ShortcutEditor({ shortcut, categories, settings, onSave,
                     onChange={(e) => handleUpdateFormField(index, { label: e.target.value })}
                   />
                 </div>
-                <div className="form-group form-group--no-margin">
+                <div className="form-group form-group-compact">
                   <input
                     type="text"
                     placeholder="Default value"
@@ -158,7 +158,7 @@ export default function ShortcutEditor({ shortcut, categories, settings, onSave,
                 </div>
                 <button
                   type="button"
-                  className="danger remove-field-btn"
+                  className="danger form-field-remove-btn"
                   onClick={() => handleRemoveFormField(index)}
                 >
                   x

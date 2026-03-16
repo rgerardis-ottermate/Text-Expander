@@ -1,5 +1,6 @@
 import { useState, useRef } from 'react';
 import { Shortcut, Category } from '../../shared/types';
+import { validateArray, isValidShortcut, isValidCategory } from '../ipcValidation';
 import Modal from './Modal';
 
 interface Props {
@@ -20,8 +21,11 @@ export default function ImportExportModal({ onClose, onImportComplete }: Props) 
 
   const handleExport = async () => {
     try {
-      const shortcuts = await window.electronAPI.getShortcuts();
-      const categories = await window.electronAPI.getCategories();
+      const rawShortcuts = await window.electronAPI.getShortcuts();
+      const rawCategories = await window.electronAPI.getCategories();
+
+      const shortcuts = validateArray(rawShortcuts, isValidShortcut, 'export shortcuts');
+      const categories = validateArray(rawCategories, isValidCategory, 'export categories');
 
       const data: ExportData = {
         version: 1,
@@ -88,7 +92,7 @@ export default function ImportExportModal({ onClose, onImportComplete }: Props) 
     <Modal onClose={onClose}>
         <h2>Import / Export</h2>
 
-        <div className="import-export-tabs">
+        <div className="import-export-mode-buttons">
           <button
             className={mode === 'export' ? 'primary' : 'secondary'}
             onClick={() => setMode('export')}
@@ -132,7 +136,7 @@ export default function ImportExportModal({ onClose, onImportComplete }: Props) 
         )}
 
         {status && (
-          <p className={`import-export-status ${status.includes('failed') ? 'import-export-status--error' : 'import-export-status--success'}`}>
+          <p className={`import-export-status ${status.includes('failed') ? 'import-export-status-error' : 'import-export-status-success'}`}>
             {status}
           </p>
         )}

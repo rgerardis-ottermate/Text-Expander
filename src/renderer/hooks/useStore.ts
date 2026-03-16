@@ -1,5 +1,13 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Shortcut, Category, AppSettings, ExpansionRecord } from '../../shared/types';
+import {
+  validateArray,
+  validateSingleOrNull,
+  isValidShortcut,
+  isValidCategory,
+  isValidSettings,
+  isValidExpansionRecord,
+} from '../ipcValidation';
 
 interface CrudApi<T, TCreate> {
   getAll: () => Promise<T[]>;
@@ -8,14 +16,18 @@ interface CrudApi<T, TCreate> {
   delete: (id: string) => Promise<boolean>;
 }
 
-function useCrudResource<T, TCreate>(api: CrudApi<T, TCreate>, resourceName: string) {
+function useCrudResource<T extends { id: string }, TCreate>(
+  api: CrudApi<T, TCreate>,
+  resourceName: string,
+  itemValidator: (v: unknown) => v is T,
+) {
   const [items, setItems] = useState<T[]>([]);
   const [loading, setLoading] = useState(true);
 
   const refresh = useCallback(async () => {
     try {
       const data = await api.getAll();
-      setItems(data);
+      setItems(validateArray(data, itemValidator, resourceName));
       setLoading(false);
     } catch (err) {
       console.error(`Failed to fetch ${resourceName}:`, err);
@@ -31,10 +43,15 @@ function useCrudResource<T, TCreate>(api: CrudApi<T, TCreate>, resourceName: str
   const create = async (data: TCreate) => {
     try {
       const created = await api.create(data);
-      await refresh();
-      return created;
+      const validated = validateSingleOrNull(created, itemValidator, resourceName);
+      if (!validated) {
+        throw new Error(`IPC returned invalid ${resourceName} from create`);
+      }
+      setItems(prev => [...prev, validated]);
+      return validated;
     } catch (err) {
       console.error(`Failed to create ${resourceName}:`, err);
+      await refresh().catch(() => {});
       throw err;
     }
   };
@@ -42,10 +59,14 @@ function useCrudResource<T, TCreate>(api: CrudApi<T, TCreate>, resourceName: str
   const update = async (id: string, data: Partial<T>) => {
     try {
       const updated = await api.update(id, data);
-      await refresh();
-      return updated;
+      const validated = validateSingleOrNull(updated, itemValidator, resourceName);
+      if (validated) {
+        setItems(prev => prev.map(item => item.id === id ? validated : item));
+      }
+      return validated;
     } catch (err) {
       console.error(`Failed to update ${resourceName}:`, err);
+      await refresh().catch(() => {});
       throw err;
     }
   };
@@ -53,10 +74,13 @@ function useCrudResource<T, TCreate>(api: CrudApi<T, TCreate>, resourceName: str
   const deleteItem = async (id: string) => {
     try {
       const deleted = await api.delete(id);
-      await refresh();
+      if (deleted) {
+        setItems(prev => prev.filter(item => item.id !== id));
+      }
       return deleted;
     } catch (err) {
       console.error(`Failed to delete ${resourceName}:`, err);
+      await refresh().catch(() => {});
       throw err;
     }
   };
@@ -79,12 +103,12 @@ const categoriesApi: CrudApi<Category, Omit<Category, 'id'>> = {
 };
 
 export function useShortcuts() {
-  const { items: shortcuts, ...rest } = useCrudResource(shortcutsApi, 'shortcut');
+  const { items: shortcuts, ...rest } = useCrudResource(shortcutsApi, 'shortcut', isValidShortcut);
   return { shortcuts, ...rest };
 }
 
 export function useCategories() {
-  const { items: categories, ...rest } = useCrudResource(categoriesApi, 'category');
+  const { items: categories, ...rest } = useCrudResource(categoriesApi, 'category', isValidCategory);
   return { categories, ...rest };
 }
 
@@ -95,7 +119,8 @@ export function useSettings() {
   const refresh = useCallback(async () => {
     try {
       const data = await window.electronAPI.getSettings();
-      setSettings(data);
+      const validated = validateSingleOrNull(data, isValidSettings, 'settings');
+      setSettings(validated);
       setLoading(false);
     } catch (err) {
       console.error('Failed to fetch settings:', err);
@@ -111,8 +136,9 @@ export function useSettings() {
   const update = async (data: Partial<AppSettings>) => {
     try {
       const updated = await window.electronAPI.updateSettings(data);
-      setSettings(updated);
-      return updated;
+      const validated = validateSingleOrNull(updated, isValidSettings, 'settings');
+      setSettings(validated);
+      return validated;
     } catch (err) {
       console.error('Failed to update settings:', err);
       throw err;
@@ -129,7 +155,8 @@ export function useHistory() {
   const refresh = useCallback(async () => {
     try {
       const data = await window.electronAPI.getHistory();
-      setHistory([...data].reverse());
+      const validated = validateArray(data, isValidExpansionRecord, 'history');
+      setHistory([...validated].reverse());
       setLoading(false);
     } catch (err) {
       console.error('Failed to fetch history:', err);

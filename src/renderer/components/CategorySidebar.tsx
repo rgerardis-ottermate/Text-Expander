@@ -98,7 +98,7 @@ export default function CategorySidebar({
                   {category.color && (
                     <span
                       className="category-color-dot"
-                      style={{ '--category-color': category.color } as React.CSSProperties}
+                      style={{ backgroundColor: category.color }}
                     />
                   )}
                   {category.name}
@@ -114,7 +114,7 @@ export default function CategorySidebar({
                   ...
                 </span>
                 <span
-                  className="category-action--delete"
+                  className="category-action-delete"
                   onClick={(e) => {
                     e.stopPropagation();
                     if (!confirm('Delete this category? Shortcuts in this category will be uncategorized.')) return;
@@ -146,14 +146,14 @@ export default function CategorySidebar({
           </div>
         ) : (
           <div
-            className="nav-item add-category-btn"
+            className="nav-item nav-item-add-category"
             onClick={() => setShowInput(true)}
           >
             + Add Category
           </div>
         )}
 
-        <div className="nav-section nav-section--views">
+        <div className="nav-section nav-section-views">
           Views
         </div>
 
