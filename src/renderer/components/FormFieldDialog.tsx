@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { FormField } from '../../shared/types';
+import Modal from './Modal';
 
 interface Props {
   fields: FormField[];
@@ -22,8 +23,8 @@ export default function FormFieldDialog({ fields, onSubmit, onCancel }: Props) {
   };
 
   return (
-    <div className="modal-overlay">
-      <div className="modal" style={{ width: 400 }}>
+    <Modal onClose={onCancel}>
+      <div style={{ width: 400 }}>
         <h2>Fill in Fields</h2>
         <form onSubmit={handleSubmit}>
           {fields.map((field) => (
@@ -50,6 +51,6 @@ export default function FormFieldDialog({ fields, onSubmit, onCancel }: Props) {
           </div>
         </form>
       </div>
-    </div>
+    </Modal>
   );
 }

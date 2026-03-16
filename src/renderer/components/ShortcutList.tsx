@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { Shortcut, Category, AppSettings, getEffectiveTrigger } from '../../shared/types';
 
 interface Props {
@@ -18,11 +19,11 @@ export default function ShortcutList({ shortcuts, categories, settings, onEdit, 
     );
   }
 
-  const getCategoryName = (categoryId: string | null) => {
-    if (!categoryId) return null;
-    const category = categories.find((c) => c.id === categoryId);
-    return category?.name ?? null;
-  };
+  const categoryMap = useMemo(() => {
+    const map = new Map<string, string>();
+    categories.forEach(c => map.set(c.id, c.name));
+    return map;
+  }, [categories]);
 
   return (
     <div className="shortcut-grid">
@@ -30,7 +31,7 @@ export default function ShortcutList({ shortcuts, categories, settings, onEdit, 
         const displayTrigger = settings
           ? getEffectiveTrigger(shortcut, settings)
           : shortcut.trigger;
-        const categoryName = getCategoryName(shortcut.categoryId);
+        const categoryName = shortcut.categoryId ? (categoryMap.get(shortcut.categoryId) ?? null) : null;
 
         return (
           <div key={shortcut.id} className="shortcut-card">
@@ -50,7 +51,10 @@ export default function ShortcutList({ shortcuts, categories, settings, onEdit, 
               <button className="secondary" onClick={() => onEdit(shortcut)}>
                 Edit
               </button>
-              <button className="danger" onClick={() => onDelete(shortcut.id)}>
+              <button className="danger" onClick={() => {
+                if (!confirm('Delete this shortcut?')) return;
+                onDelete(shortcut.id);
+              }}>
                 Delete
               </button>
             </div>

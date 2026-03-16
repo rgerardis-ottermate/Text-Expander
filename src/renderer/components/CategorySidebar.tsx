@@ -123,6 +123,7 @@ export default function CategorySidebar({
                   style={{ fontSize: 12, opacity: 0.5, cursor: 'pointer', color: 'var(--danger)' }}
                   onClick={(e) => {
                     e.stopPropagation();
+                    if (!confirm('Delete this category? Shortcuts in this category will be uncategorized.')) return;
                     onDeleteCategory(category.id);
                   }}
                   title="Delete"
