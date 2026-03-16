@@ -1,4 +1,4 @@
-import { ipcMain } from 'electron';
+import { ipcMain, BrowserWindow, IpcMainInvokeEvent } from 'electron';
 import {
   getAllShortcuts,
   createShortcut,
@@ -14,6 +14,16 @@ import {
   clearHistory,
 } from './store';
 import { Shortcut, Category, AppSettings } from '../shared/types';
+
+let mainWindowRef: BrowserWindow | null = null;
+
+export function setMainWindowRef(win: BrowserWindow | null): void {
+  mainWindowRef = win;
+}
+
+function isValidSender(event: IpcMainInvokeEvent): boolean {
+  return event.sender === mainWindowRef?.webContents;
+}
 
 const MAX_STRING_LENGTH = 10000;
 const MAX_TRIGGER_LENGTH = 200;
@@ -182,24 +192,58 @@ function validateId(id: unknown): string {
 
 export function registerIpcHandlers(): void {
   // Shortcuts
-  ipcMain.handle('shortcuts:getAll', () => getAllShortcuts());
-  ipcMain.handle('shortcuts:create', (_event, data) => createShortcut(validateShortcutData(data)));
-  ipcMain.handle('shortcuts:update', (_event, id, data) =>
-    updateShortcut(validateId(id), validateShortcutUpdate(data)));
-  ipcMain.handle('shortcuts:delete', (_event, id) => deleteShortcut(validateId(id)));
+  ipcMain.handle('shortcuts:getAll', (event) => {
+    if (!isValidSender(event)) return;
+    return getAllShortcuts();
+  });
+  ipcMain.handle('shortcuts:create', (event, data) => {
+    if (!isValidSender(event)) return;
+    return createShortcut(validateShortcutData(data));
+  });
+  ipcMain.handle('shortcuts:update', (event, id, data) => {
+    if (!isValidSender(event)) return;
+    return updateShortcut(validateId(id), validateShortcutUpdate(data));
+  });
+  ipcMain.handle('shortcuts:delete', (event, id) => {
+    if (!isValidSender(event)) return;
+    return deleteShortcut(validateId(id));
+  });
 
   // Categories
-  ipcMain.handle('categories:getAll', () => getAllCategories());
-  ipcMain.handle('categories:create', (_event, data) => createCategory(validateCategoryData(data)));
-  ipcMain.handle('categories:update', (_event, id, data) =>
-    updateCategory(validateId(id), validateCategoryUpdate(data)));
-  ipcMain.handle('categories:delete', (_event, id) => deleteCategory(validateId(id)));
+  ipcMain.handle('categories:getAll', (event) => {
+    if (!isValidSender(event)) return;
+    return getAllCategories();
+  });
+  ipcMain.handle('categories:create', (event, data) => {
+    if (!isValidSender(event)) return;
+    return createCategory(validateCategoryData(data));
+  });
+  ipcMain.handle('categories:update', (event, id, data) => {
+    if (!isValidSender(event)) return;
+    return updateCategory(validateId(id), validateCategoryUpdate(data));
+  });
+  ipcMain.handle('categories:delete', (event, id) => {
+    if (!isValidSender(event)) return;
+    return deleteCategory(validateId(id));
+  });
 
   // Settings
-  ipcMain.handle('settings:get', () => getSettings());
-  ipcMain.handle('settings:update', (_event, data) => updateSettings(validateSettingsUpdate(data)));
+  ipcMain.handle('settings:get', (event) => {
+    if (!isValidSender(event)) return;
+    return getSettings();
+  });
+  ipcMain.handle('settings:update', (event, data) => {
+    if (!isValidSender(event)) return;
+    return updateSettings(validateSettingsUpdate(data));
+  });
 
   // History
-  ipcMain.handle('history:getAll', () => getAllHistory());
-  ipcMain.handle('history:clear', () => clearHistory());
+  ipcMain.handle('history:getAll', (event) => {
+    if (!isValidSender(event)) return;
+    return getAllHistory();
+  });
+  ipcMain.handle('history:clear', (event) => {
+    if (!isValidSender(event)) return;
+    return clearHistory();
+  });
 }
