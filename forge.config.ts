@@ -6,14 +6,33 @@ import { AutoUnpackNativesPlugin } from '@electron-forge/plugin-auto-unpack-nati
 import { WebpackPlugin } from '@electron-forge/plugin-webpack';
 import { FusesPlugin } from '@electron-forge/plugin-fuses';
 import { FuseV1Options, FuseVersion } from '@electron/fuses';
+import * as path from 'path';
+import * as fs from 'fs-extra';
 
 import { mainConfig } from './webpack.main.config';
 import { rendererConfig } from './webpack.renderer.config';
 import { preloadConfig } from './webpack.preload.config';
 
+/**
+ * Copy a native node module (and its dependencies) into the packaged app's
+ * node_modules so that webpack externals can resolve at runtime.
+ */
+async function copyNativeModules(buildPath: string): Promise<void> {
+  const modules = ['uiohook-napi', 'node-gyp-build'];
+  for (const mod of modules) {
+    const src = path.resolve(__dirname, 'node_modules', mod);
+    const dest = path.resolve(buildPath, 'node_modules', mod);
+    if (fs.existsSync(src)) {
+      await fs.copy(src, dest);
+    }
+  }
+}
+
 const config: ForgeConfig = {
   packagerConfig: {
-    asar: true,
+    asar: {
+      unpack: '**/node_modules/{uiohook-napi,node-gyp-build}/**',
+    },
     name: 'Text Expander',
     executableName: 'text-expander',
     icon: './resources/icon',
@@ -39,6 +58,11 @@ const config: ForgeConfig = {
       prerelease: false,
     }),
   ],
+  hooks: {
+    packageAfterCopy: async (_config, buildPath) => {
+      await copyNativeModules(buildPath);
+    },
+  },
   plugins: [
     new AutoUnpackNativesPlugin({}),
     new WebpackPlugin({
