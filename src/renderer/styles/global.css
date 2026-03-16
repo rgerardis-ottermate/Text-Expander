@@ -394,3 +394,172 @@ textarea {
 ::-webkit-scrollbar-thumb:hover {
   background: var(--text-secondary);
 }
+
+/* ===== Utility classes (extracted from inline styles for CSP compliance) ===== */
+
+/* Category sidebar */
+.category-edit-input {
+  width: 100%;
+  padding: 4px 8px;
+}
+
+.category-name {
+  flex: 1;
+}
+
+.category-color-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-right: 8px;
+  background-color: var(--category-color);
+}
+
+.category-action {
+  font-size: 12px;
+  opacity: 0.5;
+  cursor: pointer;
+}
+
+.category-action--delete {
+  font-size: 12px;
+  opacity: 0.5;
+  cursor: pointer;
+  color: var(--danger);
+}
+
+.category-input-wrapper {
+  padding: 4px 12px;
+}
+
+.category-new-input {
+  width: 100%;
+  padding: 6px 8px;
+}
+
+.add-category-btn {
+  color: var(--accent);
+  font-size: 13px;
+}
+
+.nav-section--views {
+  margin-top: 16px;
+}
+
+/* Settings panel */
+.settings-heading {
+  margin-bottom: 24px;
+}
+
+.form-hint {
+  color: var(--text-secondary);
+  margin-top: 4px;
+  display: block;
+}
+
+.checkbox-label--inline {
+  margin-bottom: 0;
+}
+
+.form-actions--start {
+  justify-content: flex-start;
+}
+
+/* History view */
+.history-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+.empty-state--compact {
+  height: auto;
+  padding-top: 60px;
+}
+
+.history-total {
+  margin-bottom: 16px;
+  color: var(--text-secondary);
+}
+
+.expanded-text-cell {
+  max-width: 300px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.time-cell {
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.pagination {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.pagination-info {
+  color: var(--text-secondary);
+}
+
+/* Shortcut editor */
+.form-group--no-margin {
+  margin-bottom: 0;
+}
+
+.form-group--top-spacing {
+  margin-top: 8px;
+}
+
+.form-fields-hint {
+  color: var(--text-secondary);
+  font-weight: normal;
+}
+
+.form-row--compact {
+  margin-bottom: 8px;
+}
+
+.remove-field-btn {
+  align-self: center;
+  padding: 6px 10px;
+}
+
+/* Form field dialog */
+.form-field-dialog {
+  width: 400px;
+}
+
+/* Import/Export modal */
+.import-export-tabs {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.import-export-description {
+  color: var(--text-secondary);
+  margin-bottom: 16px;
+}
+
+.hidden-file-input {
+  display: none;
+}
+
+.import-export-status {
+  margin-top: 16px;
+}
+
+.import-export-status--success {
+  color: var(--success);
+}
+
+.import-export-status--error {
+  color: var(--danger);
+}

@@ -24,7 +24,7 @@ export default function FormFieldDialog({ fields, onSubmit, onCancel }: Props) {
 
   return (
     <Modal onClose={onCancel}>
-      <div style={{ width: 400 }}>
+      <div className="form-field-dialog">
         <h2>Fill in Fields</h2>
         <form onSubmit={handleSubmit}>
           {fields.map((field) => (
