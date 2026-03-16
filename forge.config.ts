@@ -1,6 +1,7 @@
 import type { ForgeConfig } from '@electron-forge/shared-types';
 import { MakerSquirrel } from '@electron-forge/maker-squirrel';
 import { MakerZIP } from '@electron-forge/maker-zip';
+import { PublisherGithub } from '@electron-forge/publisher-github';
 import { AutoUnpackNativesPlugin } from '@electron-forge/plugin-auto-unpack-natives';
 import { WebpackPlugin } from '@electron-forge/plugin-webpack';
 import { FusesPlugin } from '@electron-forge/plugin-fuses';
@@ -28,6 +29,15 @@ const config: ForgeConfig = {
       description: 'A system-wide text expander for Windows',
     }),
     new MakerZIP({}, ['win32']),
+  ],
+  publishers: [
+    new PublisherGithub({
+      repository: {
+        owner: 'rgerardis-ottermate',
+        name: 'Text-Expander',
+      },
+      prerelease: false,
+    }),
   ],
   plugins: [
     new AutoUnpackNativesPlugin({}),

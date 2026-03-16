@@ -1,4 +1,5 @@
 import { app, BrowserWindow, globalShortcut, ipcMain, session } from 'electron';
+import { autoUpdater } from 'electron-updater';
 import { registerIpcHandlers, assertObject, setMainWindowRef } from './ipc-handlers';
 import { createTray, destroyTray } from './tray';
 import {
@@ -152,6 +153,11 @@ app.on('ready', () => {
   registerUndoHotkey();
   setupLaunchOnStartup();
   setupFormFieldHandler();
+
+  // Check for updates (only in production builds)
+  if (app.isPackaged) {
+    autoUpdater.checkForUpdatesAndNotify();
+  }
 });
 
 app.on('window-all-closed', () => {
