@@ -39,6 +39,20 @@ if (process.platform === 'win32') {
   }
 }
 
+const gotTheLock = app.requestSingleInstanceLock();
+if (!gotTheLock) {
+  app.quit();
+}
+
+app.on('second-instance', () => {
+  // A second launch was attempted — surface the existing window
+  if (mainWindow) {
+    if (mainWindow.isMinimized()) mainWindow.restore();
+    mainWindow.show();
+    mainWindow.focus();
+  }
+});
+
 let mainWindow: BrowserWindow | null = null;
 
 const createWindow = (): void => {
