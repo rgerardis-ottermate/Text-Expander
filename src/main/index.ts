@@ -41,7 +41,7 @@ if (process.platform === 'win32') {
 
 const gotTheLock = app.requestSingleInstanceLock();
 if (!gotTheLock) {
-  app.quit();
+  process.exit(0);
 }
 
 app.on('second-instance', () => {
