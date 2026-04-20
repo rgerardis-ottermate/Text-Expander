@@ -250,10 +250,19 @@ export function undoLastExpansion(): void {
   lastExpansion = null;
 }
 
+let listenerStarted = false;
+
 export function startKeyboardListener(): void {
+  if (listenerStarted) return;
   uIOhook.on('keydown', handleKeyDown);
-  uIOhook.start();
-  console.log('Global keyboard listener started');
+  try {
+    uIOhook.start();
+    listenerStarted = true;
+    console.log('Global keyboard listener started');
+  } catch (err) {
+    uIOhook.off('keydown', handleKeyDown);
+    console.error('Failed to start global keyboard listener:', err);
+  }
 }
 
 export function stopKeyboardListener(): void {
@@ -261,6 +270,24 @@ export function stopKeyboardListener(): void {
     clearTimeout(bufferClearTimer);
     bufferClearTimer = null;
   }
-  uIOhook.stop();
+  keyBuffer = '';
+  suppressNextKeystroke = false;
+  uIOhook.off('keydown', handleKeyDown);
+  if (listenerStarted) {
+    try {
+      uIOhook.stop();
+    } catch (err) {
+      console.error('Error stopping global keyboard listener:', err);
+    }
+    listenerStarted = false;
+  }
   console.log('Global keyboard listener stopped');
+}
+
+// Restart the native hook after events that can invalidate it
+// (system suspend/resume, screen lock/unlock). Without this, uIOhook
+// can silently stop delivering keydown events after the machine wakes.
+export function restartKeyboardListener(): void {
+  stopKeyboardListener();
+  startKeyboardListener();
 }
