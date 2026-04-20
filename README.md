@@ -39,12 +39,12 @@ Download the latest `TextExpanderSetup.exe` from the [Releases](https://github.c
 | `{{time}}` | Current time, `HH:mm:ss` |
 | `{{datetime}}` | Date and time combined |
 | `{{clipboard}}` | Current clipboard text (trimmed to 10 000 chars, control chars stripped) |
-| `{{trigger}}` | Expansion of another shortcut with that trigger (nested) |
+| `{{trigger}}` | Expansion of another shortcut with that trigger (nested — use `{{;;trigger}}` if the referenced shortcut requires the prefix) |
 | `{{fieldName}}` | Value from a form field defined on the shortcut |
 
 ## Development
 
-Requires Node.js 18+ and Windows (the native keyboard hook is Windows-only in practice).
+Requires Node.js 20 (matches CI — see `.github/workflows/release.yml`) and Windows (the native keyboard hook is Windows-only in practice).
 
 ```bash
 npm install
@@ -75,7 +75,7 @@ The keyboard listener runs entirely in the main process. The renderer talks to i
 
 ## Building a release
 
-Tag a new version and push — the `publish-release` GitHub Actions workflow builds the installer and uploads it to a GitHub Release. Installed clients pick up the update on next launch via `update-electron-app`.
+Tag a new version and push — the `Release` GitHub Actions workflow (`.github/workflows/release.yml`) builds the installer and uploads it to a GitHub Release. Installed clients pick up the update on next launch via `update-electron-app`.
 
 ## License
 
