@@ -25,9 +25,14 @@ export function createTray(mainWindow: BrowserWindow): Tray {
   }
 
   tray = new Tray(icon);
-  tray.setToolTip('Text Expander');
+  tray.setToolTip(`Text Expander v${app.getVersion()}`);
 
   const contextMenu = Menu.buildFromTemplate([
+    {
+      label: `Version ${app.getVersion()}`,
+      enabled: false,
+    },
+    { type: 'separator' },
     {
       label: 'Show Window',
       click: () => {
