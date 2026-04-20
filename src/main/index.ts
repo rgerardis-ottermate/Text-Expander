@@ -1,5 +1,5 @@
 import { app, BrowserWindow, globalShortcut, ipcMain, powerMonitor, session } from 'electron';
-import { autoUpdater } from 'electron-updater';
+import { updateElectronApp, UpdateSourceType } from 'update-electron-app';
 import { registerIpcHandlers, assertObject, setMainWindowRef } from './ipc-handlers';
 import { createTray, destroyTray } from './tray';
 import {
@@ -175,9 +175,17 @@ app.on('ready', () => {
   powerMonitor.on('resume', restartKeyboardListener);
   powerMonitor.on('unlock-screen', restartKeyboardListener);
 
-  // Check for updates (only in production builds)
+  // Check for updates (only in production builds). update-electron-app
+  // uses Electron's built-in Squirrel.Windows-compatible autoUpdater and
+  // pulls release manifests from update.electronjs.org, which mirrors the
+  // GitHub Releases for this repo.
   if (app.isPackaged) {
-    autoUpdater.checkForUpdatesAndNotify();
+    updateElectronApp({
+      updateSource: {
+        type: UpdateSourceType.ElectronPublicUpdateService,
+        repo: 'rgerardis-ottermate/Text-Expander',
+      },
+    });
   }
 });
 
