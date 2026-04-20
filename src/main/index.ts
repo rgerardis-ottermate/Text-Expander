@@ -180,11 +180,18 @@ app.on('ready', () => {
   // pulls release manifests from update.electronjs.org, which mirrors the
   // GitHub Releases for this repo.
   if (app.isPackaged) {
+    const updateLogger = {
+      log: (m: string) => console.log('[updater]', m),
+      info: (m: string) => console.info('[updater]', m),
+      warn: (m: string) => console.warn('[updater]', m),
+      error: (m: string) => console.error('[updater]', m),
+    };
     updateElectronApp({
       updateSource: {
         type: UpdateSourceType.ElectronPublicUpdateService,
         repo: 'rgerardis-ottermate/Text-Expander',
       },
+      logger: updateLogger,
     });
   }
 });
