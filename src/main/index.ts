@@ -1,10 +1,11 @@
-import { app, BrowserWindow, globalShortcut, ipcMain, session } from 'electron';
+import { app, BrowserWindow, globalShortcut, ipcMain, powerMonitor, session } from 'electron';
 import { autoUpdater } from 'electron-updater';
 import { registerIpcHandlers, assertObject, setMainWindowRef } from './ipc-handlers';
 import { createTray, destroyTray } from './tray';
 import {
   startKeyboardListener,
   stopKeyboardListener,
+  restartKeyboardListener,
   setMainWindow,
   setEnabled,
   undoLastExpansion,
@@ -167,6 +168,12 @@ app.on('ready', () => {
   registerUndoHotkey();
   setupLaunchOnStartup();
   setupFormFieldHandler();
+
+  // Re-arm the native keyboard hook after system sleep or screen lock.
+  // uiohook-napi can lose its hook across these events, leaving the app
+  // running but deaf to keystrokes until manually restarted.
+  powerMonitor.on('resume', restartKeyboardListener);
+  powerMonitor.on('unlock-screen', restartKeyboardListener);
 
   // Check for updates (only in production builds)
   if (app.isPackaged) {
